@@ -171,10 +171,10 @@ export function computeWeaknesses(results: Results): Weakness[] {
   const { toe_touch: toe, wall_angel: wall, side_plank: plank } = results
 
   if (toe?.status === 'done' && (toe.value.reach === 'mid-shin' || toe.value.reach === 'knees')) {
-    found.push({ id: 'hinge', title: 'Limited hinge mobility', detail: `Toe touch stopped at ${toe.value.reach}.` })
+    found.push({ id: 'hinge', title: 'Limited hinge mobility', detail: `Toe touch stopped at ${toe.value.reach === 'knees' ? 'the knees' : 'mid-shin'}.` })
   }
   if (wall?.status === 'done' && !wall.value.pass) {
-    found.push({ id: 'overhead', title: 'Limited overhead reach', detail: 'Wall contact lost during slides.' })
+    found.push({ id: 'overhead', title: 'Limited overhead reach', detail: 'Wall contact lost in the goalpost position.' })
   }
   if (plank?.status === 'done') {
     const { left, right } = plank.value

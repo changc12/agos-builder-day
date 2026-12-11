@@ -18,11 +18,11 @@ export function DirectiveSelect({
 
   return (
     <>
-      <Panel title="Directive select">
-        <Log lines={['Baseline established.', 'Select primary directive.']} />
+      <Panel title="Path select">
+        <Log lines={['Baseline established.', 'Choose your path.']} />
       </Panel>
 
-      <div className="space-y-2" role="radiogroup" aria-label="Primary directive">
+      <div className="space-y-2" role="radiogroup" aria-label="Path">
         {DIRECTIVES.map((d, i) => {
           const info = DIRECTIVE_INFO[d]
           const active = directive === d
@@ -64,7 +64,7 @@ export function DirectiveSelect({
         })}
       </div>
 
-      <Panel title="Foundation" aside="No directive">
+      <Panel title="Foundation" aside="No path">
         <ul className="space-y-0.5 text-xs">
           {FOUNDATION_STATS.map((name) => {
             const s = stats.find((x) => x.stat === name)
@@ -88,7 +88,7 @@ export function DirectiveSelect({
       </Panel>
 
       <Btn big disabled={!directive} onClick={() => directive && onConfirm(directive, bodyComp)}>
-        Confirm directive
+        Lock in path
       </Btn>
     </>
   )

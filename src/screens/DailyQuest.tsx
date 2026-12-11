@@ -289,7 +289,7 @@ export function DailyQuest({
   return (
     <>
       <Panel title="Daily quest" aside={`${earned} / ${total} XP`}>
-        <Log lines={[`Directive accepted: ${quest.directive}.`, 'Daily quest issued.', ...quest.notes]} />
+        <Log lines={[`Path locked: ${quest.directive}.`, 'Daily quest issued.', ...quest.notes]} />
         <div
           className="mt-3 h-1.5 bg-sys/15"
           role="progressbar"

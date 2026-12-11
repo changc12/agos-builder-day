@@ -15,16 +15,16 @@ Written during Supabase Builder Day. Phone-width web app: a fitness game where a
 
 ## Flow
 1. **Boot:** "Player detected. Baseline unknown." Inputs: name, days per week, equipment, cardio machine (rower/bike/run). Big **Load sample player** button.
-2. **Screen:** "Any current pain?" (yes = warn and allow skipping trials) and "Hard cardio weekly?" (no = gentle version of the final trial).
+2. **No pre-trial questions.** The pain and hard-cardio questions were removed; Boot goes straight to the trials. Every player gets the standard protocol (all-out final trial). "This hurt" on each trial and "Skip, seal stat" on the final trial remain.
 3. **Assessment, five trials,** one per screen, each with a short instruction, stop rule, timer/counter with **Fast forward**, a typed-result input, and a "This hurt" button (skips, marks the stat "?").
-   1. Toe touch: palms flat / fingertips to floor / mid-shin / knees.
-   2. Wall angel: pass/fail (head, upper back, butt, elbows and hands stay on the wall through 5 slides).
+   1. Toe touch: a level pick only, no timer: palms flat / fingertips to floor / fingertips to mid-shin / fingertips to knees.
+   2. Wall angel: a static position check, pass/fail, no timer, counter, slides or reps. Stand with your back against the wall, arms in a goalpost position; pass = the back of your head, upper back, butt, elbows and wrists all touch the wall at the same time without your low back arching off it.
    3. Side plank: seconds, left and right (stop when hips drop).
    4. Push-ups: reps to standard (chest to a rolled towel, straight body, lock out; set ends at first bad rep). Can't do one = incline.
    5. Final Calibration (boss): 5-minute all-out on their machine, enter average output. Gentle version: 5 minutes at talking pace.
 4. **Status Window:** rank E–S per stat, radar chart, "Estimated" label, weaknesses as alerts, untested stats shown as "?" Sealed.
-5. **Directive select (goal chosen only here):** "Baseline established. Select primary directive." Strength, Power, Muscular Endurance, Aerobic Base, Aerobic Power, each showing the stat it raises and the player's current rank. Optional: Build muscle / Lose fat / None.
-6. **Daily Quest:** hard-coded session for the chosen directive. Blocks: Prep (drills for weaknesses), Primary, Accessory, Conditioning.
+5. **Directive select (goal chosen only here):** "Baseline established. Choose your path." Button: "Lock in path". Players see the word "path" everywhere; the code and the `directive` database column keep the name directive. Strength, Power, Muscular Endurance, Aerobic Base, Aerobic Power, each showing the stat it raises and the player's current rank. Optional: Build muscle / Lose fat / None.
+6. **Daily Quest:** hard-coded session for the chosen directive. Blocks: Prep (drills for weaknesses), Primary, Accessory, Conditioning. Quest log opens with "Path locked: Strength." Prep drill for Limited overhead reach: "Wall angel hold, 3 × 20 s" (static).
 
 ## Scoring (placeholders, tune later)
 - Mobility: toe touch palms A, fingertips B, mid-shin D, knees E; wall angel pass B, fail E; average rounded down.

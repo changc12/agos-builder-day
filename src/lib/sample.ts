@@ -15,6 +15,7 @@ export const SAMPLE_PROFILE: Profile = {
   cardioMachine: 'rower',
 }
 
+/** The standard protocol. There are no pre-trial questions, so every player gets this. */
 export const SAMPLE_SCREENING: Screening = { pain: false, hardCardio: true }
 
 /** Fixed results for the demo jumps and tests: mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, rower 1180 m. */

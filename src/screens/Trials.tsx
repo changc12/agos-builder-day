@@ -212,8 +212,8 @@ function Shell({
 const REACH: { value: ToeTouch; label: string }[] = [
   { value: 'palms', label: 'Palms flat' },
   { value: 'fingertips', label: 'Fingertips to floor' },
-  { value: 'mid-shin', label: 'Mid-shin' },
-  { value: 'knees', label: 'Knees' },
+  { value: 'mid-shin', label: 'Fingertips to mid-shin' },
+  { value: 'knees', label: 'Fingertips to knees' },
 ]
 
 function ToeTouchTrial({ results, screening, report }: TrialProps) {
@@ -222,17 +222,16 @@ function ToeTouchTrial({ results, screening, report }: TrialProps) {
     <Shell
       n={1}
       name="Toe touch"
-      instruction="Stand. Feet together, knees straight. Reach down slowly and hold your lowest point for the count."
+      instruction="Stand. Feet together, knees straight. Reach down slowly. Select the lowest point you reach."
       stopRule="Stop at the first stretch limit. No bouncing. No bent knees."
       canLog={reach !== null}
       onLog={() => reach && report('toe_touch', { status: 'done', value: { reach } })}
       onHurt={() => report('toe_touch', { status: 'pain' })}
       onSkip={screening.pain ? () => report('toe_touch', { status: 'skipped' }) : undefined}
     >
-      <Timer mode="countdown" seconds={10} rate={10} caption="Hold" />
       <Panel title="Result">
         <Label>Lowest point reached</Label>
-        <Choice options={REACH} value={reach} onChange={setReach} cols={2} />
+        <Choice options={REACH} value={reach} onChange={setReach} cols={1} />
       </Panel>
     </Shell>
   )
@@ -245,21 +244,19 @@ const PASS_FAIL = [
 
 function WallAngelTrial({ results, screening, report }: TrialProps) {
   const [pass, setPass] = useState<boolean | null>(prior(results, 'wall_angel')?.pass ?? null)
-  const [slides, setSlides] = useState(0)
   return (
     <Shell
       n={2}
       name="Wall angel"
-      instruction="Back to a wall. Head, upper back, butt, elbows and hands touching. Slide both arms overhead and back down. 5 slides."
-      stopRule="Fail the moment any contact point leaves the wall."
+      instruction="Stand with your back against the wall, arms in a goalpost position. Pass: the back of your head, upper back, butt, elbows and wrists all touch the wall at the same time, without your low back arching off it."
+      stopRule="Position check only. Do not force a contact point onto the wall."
       canLog={pass !== null}
       onLog={() => pass !== null && report('wall_angel', { status: 'done', value: { pass } })}
       onHurt={() => report('wall_angel', { status: 'pain' })}
       onSkip={screening.pain ? () => report('wall_angel', { status: 'skipped' }) : undefined}
     >
-      <Counter unit="Slides" value={slides} target={5} onChange={setSlides} />
       <Panel title="Result">
-        <Label>All five points held through 5 slides</Label>
+        <Label>All five points on the wall, low back flat</Label>
         <Choice options={PASS_FAIL} value={pass} onChange={setPass} />
       </Panel>
     </Shell>

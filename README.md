@@ -28,7 +28,7 @@ Without keys the app still runs and reports "Link offline" where it would have s
 
 ## Layout
 
-- `src/screens/`: one file per screen, in flow order: Boot, Screening, Trials, StatusWindow, DirectiveSelect, DailyQuest.
+- `src/screens/`: one file per screen, in flow order: Boot, Trials, StatusWindow, DirectiveSelect, DailyQuest. Players see a directive as a "path"; the code and the database column keep the name `directive`.
 - `src/lib/scoring.ts`: rank thresholds and weakness rules (placeholders).
 - `src/lib/quests.ts`: the hard-coded session for each directive.
 - `src/lib/supabase.ts`: client and the two saves.

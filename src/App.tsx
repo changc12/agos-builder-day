@@ -15,11 +15,10 @@ import {
 import { Boot } from './screens/Boot'
 import { DailyQuest } from './screens/DailyQuest'
 import { DirectiveSelect } from './screens/DirectiveSelect'
-import { ScreeningScreen } from './screens/Screening'
 import { StatusWindow } from './screens/StatusWindow'
 import { Trials, type Report } from './screens/Trials'
 
-type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'directive' | 'quest'
+type ScreenId = 'boot' | 'trials' | 'status' | 'directive' | 'quest'
 
 /**
  * Demo shortcut: open the app at `#trial3` (1-5), `#status`, `#directive`, `#quest` or `#complete` to land on that
@@ -100,24 +99,14 @@ export default function App() {
           onChange={setProfile}
           sampleLoaded={sampleLoaded}
           onLoadSample={loadSample}
-          onBegin={() => setScreen('screening')}
-          onSkipToStatus={() => finishAssessment(results)}
-        />
-      </Frame>
-    )
-  }
-
-  if (screen === 'screening') {
-    return (
-      <Frame tag="Screen" onReset={reset}>
-        <ScreeningScreen
-          initial={screening}
-          onDone={(s) => {
-            setScreening(s)
+          onBegin={() => {
+            // No pre-trial questions: every player gets the standard protocol.
+            setScreening(SAMPLE_SCREENING)
             setTrialIndex(0)
             setNotice(null)
             setScreen('trials')
           }}
+          onSkipToStatus={() => finishAssessment(results)}
         />
       </Frame>
     )
@@ -158,7 +147,7 @@ export default function App() {
 
   if (screen === 'directive') {
     return (
-      <Frame tag="Directive" onReset={reset}>
+      <Frame tag="Path" onReset={reset}>
         <DirectiveSelect
           stats={computeStats(results)}
           onConfirm={(directive, bodyComp) => {

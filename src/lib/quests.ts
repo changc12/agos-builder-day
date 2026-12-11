@@ -102,7 +102,7 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
   for (const w of weaknesses) {
     if (w.id === 'hinge')
       prep.push(sets('Toe-touch progression', 2, 8, { note: 'Toes raised, then heels raised.', tag: w.title }))
-    if (w.id === 'overhead') prep.push(sets('Wall slide', 2, 8, { note: 'Keep every contact point.', tag: w.title }))
+    if (w.id === 'overhead') prep.push(task('Wall angel hold, 3 × 20 s.', w.title))
     if (w.id === 'asymmetry') prep.push(task(`Side plank, ${w.weakerSide} side only, 2 × ${plankHold} s.`, w.title))
     if (w.id === 'trunk') prep.push(task('Suitcase carry or kneeling side plank 2 × 30 s per side.', w.title))
   }

@@ -9,6 +9,7 @@ export interface Profile {
   cardioMachine: Machine
 }
 
+/** Protocol switches. The questions that set them were removed; the app always uses pain false, hardCardio true. */
 export interface Screening {
   /** Any current pain. Unlocks "Skip trial" on every trial. */
   pain: boolean
