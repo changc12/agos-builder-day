@@ -1,22 +1,31 @@
 import { useState } from 'react'
 import { Frame, Log, Panel, SyncLine } from './components/ui'
 import { computeStats, computeWeaknesses } from './lib/scoring'
-import { saveAssessment, type Sync } from './lib/supabase'
+import { saveAssessment, saveDirective, type Sync } from './lib/supabase'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
-import { TRIAL_IDS, type Profile, type Results, type Screening } from './lib/types'
+import {
+  TRIAL_IDS,
+  type BodyCompGoal,
+  type Directive,
+  type Profile,
+  type Results,
+  type Screening,
+} from './lib/types'
 import { Boot } from './screens/Boot'
+import { DirectiveSelect } from './screens/DirectiveSelect'
 import { ScreeningScreen } from './screens/Screening'
 import { StatusWindow } from './screens/StatusWindow'
 import { Trials, type Report } from './screens/Trials'
 
-type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'pending'
+type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'directive' | 'pending'
 
 /**
- * Demo shortcut: open the app at `#trial3` (1-5) or `#status` to land on that
+ * Demo shortcut: open the app at `#trial3` (1-5), `#status` or `#directive` to land on that
  * screen with the sample player loaded. No hash = normal boot.
  */
 const JUMP = /^#trial([1-5])$/.exec(window.location.hash)
-const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : window.location.hash === '#status' ? 'status' : null
+const HASH_SCREENS: Record<string, ScreenId> = { '#status': 'status', '#directive': 'directive' }
+const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : (HASH_SCREENS[window.location.hash] ?? null)
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>(JUMP_SCREEN ?? 'boot')
@@ -26,7 +35,8 @@ export default function App() {
   const [sampleLoaded, setSampleLoaded] = useState(JUMP_SCREEN !== null)
   const [trialIndex, setTrialIndex] = useState(JUMP ? Number(JUMP[1]) - 1 : 0)
   const [notice, setNotice] = useState<string | null>(null)
-  const [, setPlayerId] = useState<string | null>(null)
+  const [playerId, setPlayerId] = useState<string | null>(null)
+  const [choice, setChoice] = useState<{ directive: Directive; bodyComp: BodyCompGoal } | null>(null)
   const [sync, setSync] = useState<Sync>({ state: 'idle' })
 
   const loadSample = () => {
@@ -44,6 +54,7 @@ export default function App() {
     setTrialIndex(0)
     setNotice(null)
     setPlayerId(null)
+    setChoice(null)
     setSync({ state: 'idle' })
     setScreen('boot')
   }
@@ -128,7 +139,29 @@ export default function App() {
           stats={computeStats(results)}
           weaknesses={computeWeaknesses(results)}
           footer={<SyncLine sync={sync} />}
-          onProceed={() => setScreen('pending')}
+          onProceed={() => {
+            window.scrollTo(0, 0)
+            setScreen('directive')
+          }}
+        />
+      </Frame>
+    )
+  }
+
+  if (screen === 'directive') {
+    return (
+      <Frame tag="Directive" onReset={reset}>
+        <DirectiveSelect
+          stats={computeStats(results)}
+          onConfirm={(directive, bodyComp) => {
+            setChoice({ directive, bodyComp })
+            if (playerId) {
+              setSync({ state: 'saving' })
+              void saveDirective(playerId, directive, bodyComp).then(setSync)
+            }
+            window.scrollTo(0, 0)
+            setScreen('pending')
+          }}
         />
       </Frame>
     )
@@ -137,7 +170,8 @@ export default function App() {
   return (
     <Frame tag="Standby" onReset={reset}>
       <Panel title="Standby">
-        <Log lines={[`Trials closed for ${profile.name}.`, 'Directive module not installed.']} />
+        <Log lines={[`Directive accepted: ${choice?.directive ?? 'none'}.`, 'Quest module not installed.']} />
+        <SyncLine sync={sync} />
       </Panel>
     </Frame>
   )
