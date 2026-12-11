@@ -13,6 +13,7 @@ interface FeedRow {
 const LIMIT = 10
 /** "Tonight" = the last 12 hours, so the feed survives midnight. */
 const WINDOW_MS = 12 * 60 * 60 * 1000
+const REFRESH_MS = 15_000
 
 /** Newest first, one row per player, capped at LIMIT. */
 function merge(current: FeedRow[], incoming: FeedRow[]): FeedRow[] {
@@ -35,7 +36,7 @@ export function LiveFeed() {
     const client = supabase
     let cancelled = false
 
-    void (async () => {
+    const load = async () => {
       const { data, error } = await client
         .from('players')
         .select('id, name, overall_rank, created_at')
@@ -45,7 +46,8 @@ export function LiveFeed() {
       if (cancelled) return
       if (error) setStatus('error')
       else setRows((current) => merge(current, data as FeedRow[]))
-    })()
+    }
+    void load()
 
     const channel = client
       .channel('players-feed')
@@ -55,12 +57,19 @@ export function LiveFeed() {
       })
       .subscribe((state) => {
         if (cancelled) return
-        if (state === 'SUBSCRIBED') setStatus('live')
-        else if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') setStatus('error')
+        if (state === 'SUBSCRIBED') {
+          setStatus('live')
+          void load()
+        } else if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') setStatus('error')
       })
+
+    // Realtime drops changes made in the first seconds after subscribing, and a
+    // sleeping phone can lose the socket. Re-read on a slow timer to fill gaps.
+    const refresh = setInterval(() => void load(), REFRESH_MS)
 
     return () => {
       cancelled = true
+      clearInterval(refresh)
       void client.removeChannel(channel)
     }
   }, [])

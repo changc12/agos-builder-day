@@ -28,7 +28,7 @@ export function Panel({ title, aside, children }: { title?: string; aside?: Reac
       {title && (
         <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-sys/25 pb-2">
           <h2 className="glow-text text-xs tracking-[0.2em] uppercase">{title}</h2>
-          {aside && <span className="text-[10px] tracking-[0.2em] text-sys/60 uppercase">{aside}</span>}
+          {aside && <span className="shrink-0 text-[10px] tracking-[0.2em] whitespace-nowrap text-sys/60 uppercase">{aside}</span>}
         </div>
       )}
       {children}
