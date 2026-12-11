@@ -3,7 +3,7 @@ import { Frame, SyncLine } from './components/ui'
 import { buildQuest } from './lib/quests'
 import { computeStats, computeWeaknesses } from './lib/scoring'
 import { saveAssessment, saveDirective, type Sync } from './lib/supabase'
-import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
+import { EMPTY_PROFILE, randomSampleResults, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
 import {
   TRIAL_IDS,
   type BodyCompGoal,
@@ -45,9 +45,10 @@ export default function App() {
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
 
   const loadSample = () => {
-    setProfile(SAMPLE_PROFILE)
+    // Everything except the name: each player types their own.
+    setProfile((current) => ({ ...SAMPLE_PROFILE, name: current.name }))
     setScreening(SAMPLE_SCREENING)
-    setResults(SAMPLE_RESULTS)
+    setResults(randomSampleResults())
     setSampleLoaded(true)
   }
 

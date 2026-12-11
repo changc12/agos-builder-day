@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
 import type { Sync } from '../lib/supabase'
 
 export function Frame({ tag, onReset, children }: { tag: string; onReset?: () => void; children: ReactNode }) {
@@ -102,7 +102,7 @@ export function Label({ children }: { children: ReactNode }) {
   return <div className="mb-1.5 text-[10px] tracking-[0.2em] text-sys/60 uppercase">{children}</div>
 }
 
-export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
+export function TextInput(props: ComponentProps<'input'>) {
   return (
     <input
       {...props}

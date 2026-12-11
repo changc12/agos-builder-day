@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { LiveFeed } from '../components/LiveFeed'
 import { Btn, Chip, Choice, Label, Log, Panel, TextInput } from '../components/ui'
 import { EQUIPMENT, type Machine, type Profile } from '../lib/types'
@@ -25,6 +26,11 @@ export function Boot({
   onSkipToStatus: () => void
 }) {
   const ready = profile.name.trim().length > 0
+  const nameInput = useRef<HTMLInputElement>(null)
+  const loadSample = () => {
+    onLoadSample()
+    nameInput.current?.focus()
+  }
   const toggle = (item: string) =>
     onChange({
       ...profile,
@@ -39,12 +45,12 @@ export function Boot({
         <Log lines={['Player detected.', 'Baseline unknown.', 'Identify to begin assessment.']} />
       </Panel>
 
-      <Btn big onClick={onLoadSample}>
-        {sampleLoaded ? 'Sample player loaded' : 'Load sample player'}
+      <Btn big onClick={loadSample}>
+        {sampleLoaded ? 'Reload sample player' : 'Load sample player'}
       </Btn>
       {sampleLoaded && (
         <div className="animate-log -mt-2 text-xs text-sys/60">
-          &gt; Sample record loaded. Trial results pre-filled.
+          &gt; Sample results loaded. {ready ? 'Ready.' : 'Enter your name to continue.'}
         </div>
       )}
 
@@ -53,6 +59,7 @@ export function Boot({
           <div>
             <Label>Designation</Label>
             <TextInput
+              ref={nameInput}
               value={profile.name}
               onChange={(e) => onChange({ ...profile, name: e.target.value })}
               placeholder="Enter name"
@@ -90,7 +97,7 @@ export function Boot({
         Begin assessment
       </Btn>
       {sampleLoaded && (
-        <Btn variant="ghost" onClick={onSkipToStatus}>
+        <Btn variant="ghost" disabled={!ready} onClick={onSkipToStatus}>
           Skip to status window
         </Btn>
       )}

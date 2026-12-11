@@ -37,7 +37,7 @@ Written during Supabase Builder Day. Phone-width web app: a fitness game where a
 
 Weaknesses: toe touch mid-shin or worse → Limited hinge mobility. Wall angel fail → Limited overhead reach. Side plank gap >10% or >5 s → Lateral stability asymmetry (name the weaker side). Weaker side <45 s → Trunk endurance deficit.
 
-Sample player: mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, rower 1180 m.
+Sample player: "Load sample player" fills everything except the name (the player types it; a name is required to start) and randomizes the trial results each time: toe touch any level, wall angel pass or fail, side plank 20–100 s per side (sometimes uneven), push-ups 0–40, rower 900–1500 m. The fixed set (mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, rower 1180 m) is kept for the `#status`-style demo jumps and tests.
 
 ## Supabase
 Tables: `players` (id, name, days_per_week, equipment jsonb, cardio_machine, directive, body_comp_goal, created_at), `trial_results` (id, player_id, trial, value jsonb, pain bool, created_at), `stats` (player_id, stat, rank, status). Save after the assessment and after directive select. Provide the SQL to paste into the Supabase SQL editor (with RLS policies allowing anon insert/select for the demo).
