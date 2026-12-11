@@ -79,7 +79,9 @@ export default function App() {
         ? `Trial ${n} complete. Result logged.`
         : outcome.status === 'pain'
           ? `Pain reported. Trial ${n} terminated. Stat unresolved.`
-          : `Trial ${n} skipped. Stat unresolved.`,
+          : id === 'calibration'
+            ? `Trial ${n} skipped. Stat sealed.`
+            : `Trial ${n} skipped. Stat unresolved.`,
     )
     window.scrollTo(0, 0)
     if (n < TRIAL_IDS.length) setTrialIndex(n)

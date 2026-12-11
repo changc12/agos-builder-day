@@ -114,7 +114,9 @@ export function computeStats(results: Results): StatLine[] {
   // baseline, and Aerobic Power stays sealed.
   let aerobic: StatLine
   let aerobicBase = sealed('Aerobic Base')
-  if (cal?.status !== 'done') {
+  if (cal?.status === 'skipped') {
+    aerobic = sealed('Aerobic Power') // "Skip, seal stat"
+  } else if (cal?.status !== 'done') {
     aerobic = unresolved('Aerobic Power', cal)
   } else if (cal.value.gentle) {
     aerobicBase = { stat: 'Aerobic Base', rank: null, status: 'baseline' }

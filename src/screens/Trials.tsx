@@ -164,6 +164,7 @@ function Shell({
   onLog,
   onHurt,
   onSkip,
+  skipLabel = 'Skip trial',
   children,
 }: {
   n: number
@@ -175,6 +176,7 @@ function Shell({
   onLog: () => void
   onHurt: () => void
   onSkip?: () => void
+  skipLabel?: string
   children: ReactNode
 }) {
   return (
@@ -197,7 +199,7 @@ function Shell({
         </Btn>
         {onSkip && (
           <Btn variant="ghost" onClick={onSkip}>
-            Skip trial
+            {skipLabel}
           </Btn>
         )}
       </div>
@@ -384,7 +386,9 @@ function CalibrationTrial({ profile, results, screening, report }: TrialProps) {
         report('calibration', { status: 'done', value: { machine, output: out, unit: spec.unit, gentle } })
       }
       onHurt={() => report('calibration', { status: 'pain' })}
-      onSkip={screening.pain ? () => report('calibration', { status: 'skipped' }) : undefined}
+      // The final trial is always optional. Skipping it seals the stat.
+      onSkip={() => report('calibration', { status: 'skipped' })}
+      skipLabel="Skip, seal stat"
     >
       <Timer mode="countdown" seconds={300} rate={60} caption={gentle ? 'Talking pace' : 'All-out'} />
       <Panel title="Result">
