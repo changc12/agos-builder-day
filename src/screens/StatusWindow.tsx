@@ -100,6 +100,34 @@ function Radar({ stats }: { stats: StatLine[] }) {
   )
 }
 
+/* ---------- Locked teaser ---------- */
+
+function GuildTeaser({ delay }: { delay: number }) {
+  return (
+    <section
+      aria-label="Kettlebell Guild. Locked."
+      className="animate-log relative overflow-hidden border border-dashed border-sys/30 bg-panel/60 p-4"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <div className="flex items-center gap-4">
+        <svg viewBox="0 0 24 24" className="h-10 w-10 shrink-0 text-sys/50" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+          <rect x="4.5" y="10.5" width="15" height="10" />
+          <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+          <path d="M12 14.5v2.5" strokeLinecap="round" />
+        </svg>
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-sm tracking-[0.2em] text-sys/70 uppercase">Kettlebell Guild</h2>
+            <span className="text-[10px] tracking-[0.2em] text-warn uppercase">Locked</span>
+          </div>
+          <p className="mt-1 text-xs text-sys/50">Access denied. Entry conditions not met.</p>
+          <p className="text-xs text-sys/35">Unlock condition: ██████ ███ ████</p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ---------- Screen ---------- */
 
 export function StatusWindow({
@@ -202,6 +230,8 @@ export function StatusWindow({
           </Alert>
         ))
       )}
+
+      <GuildTeaser delay={rowsDone + Math.max(1, weaknesses.length) * 350} />
 
       {footer}
 
