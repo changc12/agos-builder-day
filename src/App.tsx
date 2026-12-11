@@ -1,18 +1,28 @@
 import { useState } from 'react'
 import { Frame, Log, Panel } from './components/ui'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
-import type { Profile, Results, Screening } from './lib/types'
+import { TRIAL_IDS, type Profile, type Results, type Screening } from './lib/types'
 import { Boot } from './screens/Boot'
 import { ScreeningScreen } from './screens/Screening'
+import { Trials, type Report } from './screens/Trials'
 
-type ScreenId = 'boot' | 'screening' | 'pending'
+type ScreenId = 'boot' | 'screening' | 'trials' | 'pending'
+
+/**
+ * Demo shortcut: open the app at `#trial3` (1-5) to land on that screen with
+ * the sample player loaded. No hash = normal boot.
+ */
+const JUMP = /^#trial([1-5])$/.exec(window.location.hash)
+const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : null
 
 export default function App() {
-  const [screen, setScreen] = useState<ScreenId>('boot')
-  const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE)
-  const [screening, setScreening] = useState<Screening | null>(null)
-  const [, setResults] = useState<Results>({})
-  const [sampleLoaded, setSampleLoaded] = useState(false)
+  const [screen, setScreen] = useState<ScreenId>(JUMP_SCREEN ?? 'boot')
+  const [profile, setProfile] = useState<Profile>(JUMP_SCREEN ? SAMPLE_PROFILE : EMPTY_PROFILE)
+  const [screening, setScreening] = useState<Screening | null>(JUMP_SCREEN ? SAMPLE_SCREENING : null)
+  const [results, setResults] = useState<Results>(JUMP_SCREEN ? SAMPLE_RESULTS : {})
+  const [sampleLoaded, setSampleLoaded] = useState(JUMP_SCREEN !== null)
+  const [trialIndex, setTrialIndex] = useState(JUMP ? Number(JUMP[1]) - 1 : 0)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const loadSample = () => {
     setProfile(SAMPLE_PROFILE)
@@ -26,7 +36,29 @@ export default function App() {
     setScreening(null)
     setResults({})
     setSampleLoaded(false)
+    setTrialIndex(0)
+    setNotice(null)
     setScreen('boot')
+  }
+
+  const finishAssessment = (_final: Results) => {
+    setScreen('pending')
+  }
+
+  const report: Report = (id, outcome) => {
+    const next = { ...results, [id]: outcome }
+    setResults(next)
+    const n = trialIndex + 1
+    setNotice(
+      outcome.status === 'done'
+        ? `Trial ${n} complete. Result logged.`
+        : outcome.status === 'pain'
+          ? `Pain reported. Trial ${n} terminated. Stat unresolved.`
+          : `Trial ${n} skipped. Stat unresolved.`,
+    )
+    window.scrollTo(0, 0)
+    if (n < TRIAL_IDS.length) setTrialIndex(n)
+    else finishAssessment(next)
   }
 
   if (screen === 'boot') {
@@ -38,7 +70,7 @@ export default function App() {
           sampleLoaded={sampleLoaded}
           onLoadSample={loadSample}
           onBegin={() => setScreen('screening')}
-          onSkipToStatus={() => setScreen('pending')}
+          onSkipToStatus={() => finishAssessment(results)}
         />
       </Frame>
     )
@@ -51,8 +83,26 @@ export default function App() {
           initial={screening}
           onDone={(s) => {
             setScreening(s)
-            setScreen('pending')
+            setTrialIndex(0)
+            setNotice(null)
+            setScreen('trials')
           }}
+        />
+      </Frame>
+    )
+  }
+
+  if (screen === 'trials' && screening) {
+    return (
+      <Frame tag="Assessment" onReset={reset}>
+        <Trials
+          key={trialIndex}
+          index={trialIndex}
+          notice={notice}
+          profile={profile}
+          screening={screening}
+          results={results}
+          report={report}
         />
       </Frame>
     )
@@ -61,7 +111,7 @@ export default function App() {
   return (
     <Frame tag="Standby" onReset={reset}>
       <Panel title="Standby">
-        <Log lines={[`Player registered: ${profile.name}.`, 'Next module not installed.']} />
+        <Log lines={[`Trials closed for ${profile.name}.`, 'Next module not installed.']} />
       </Panel>
     </Frame>
   )
