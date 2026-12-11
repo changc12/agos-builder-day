@@ -11,6 +11,8 @@ export interface SetItem {
   reps: number
   /** e.g. "per side". */
   unit?: string
+  /** No external load: the set row shows "BW" instead of a weight field. */
+  bodyweight: boolean
   note?: string
   /** Why this item is here, e.g. the weakness it targets. */
   tag?: string
@@ -54,13 +56,17 @@ interface Context {
 const MACHINE: Record<Machine, string> = { rower: 'Rower', bike: 'Bike', run: 'Run' }
 
 
+/** Exercises done with no external load. Everything else gets a weight field. */
+const BODYWEIGHT =
+  /^(Push-up|Incline push-up|Explosive push-up|Broad jump|Squat jump|Air squat|Split squat|Dead bug|Prone Y raise|Band row|Toe-touch progression)/
+
 const task = (text: string, tag?: string): TaskItem => ({ kind: 'task', text, tag })
 const sets = (
   name: string,
   count: number,
   reps: number,
   extra: { unit?: string; note?: string; tag?: string } = {},
-): SetItem => ({ kind: 'sets', name, sets: count, reps, ...extra })
+): SetItem => ({ kind: 'sets', name, sets: count, reps, bodyweight: BODYWEIGHT.test(name), ...extra })
 
 export function buildQuest({ profile, results, weaknesses, directive, bodyComp }: Context): Quest {
   const has = (item: string) => profile.equipment.includes(item)

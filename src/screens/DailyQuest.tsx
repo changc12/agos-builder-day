@@ -4,62 +4,73 @@ import { blockXp, XP_PER_SET, XP_PER_TASK, type Quest, type QuestBlock, type Set
 
 interface SetLog {
   reps: number
-  /** Reps the player had left in the tank at the end of the set. */
-  left: number
+  /** Load in lb. Null for a bodyweight exercise, or when the player left it empty. */
+  weightLb: number | null
 }
 
 /** Logged sets by item key. A missing entry is a set not yet logged. */
 type SetLogs = Record<string, (SetLog | undefined)[]>
 
-const DEFAULT_REPS_LEFT = 2
 const itemKey = (block: number, item: number) => `${block}-${item}`
 
-/** Everything logged at target. Used by the `#complete` demo jump. */
+/** Everything logged at target reps, no weights. Used by the `#complete` demo jump. */
 function allLogged(quest: Quest): { sets: SetLogs; tasks: Set<string> } {
   const sets: SetLogs = {}
   const tasks = new Set<string>()
   quest.blocks.forEach((block, b) =>
     block.items.forEach((item, i) => {
       if (item.kind === 'task') tasks.add(itemKey(b, i))
-      else sets[itemKey(b, i)] = Array.from({ length: item.sets }, () => ({ reps: item.reps, left: DEFAULT_REPS_LEFT }))
+      else sets[itemKey(b, i)] = Array.from({ length: item.sets }, () => ({ reps: item.reps, weightLb: null }))
     }),
   )
   return { sets, tasks }
 }
 
-/* ---------- One set: type reps and reps left, then log ---------- */
+/* ---------- One set: type reps and weight, then log ---------- */
 
-function parse(s: string): number | null {
+/** A whole number of reps. */
+function parseReps(s: string): number | null {
   const n = Number(s)
   return s.trim() !== '' && Number.isInteger(n) && n >= 0 ? n : null
 }
 
+/** Weight is optional: empty is allowed, anything typed must be a positive number. */
+function parseWeight(s: string): { ok: boolean; value: number | null } {
+  if (s.trim() === '') return { ok: true, value: null }
+  const n = Number(s)
+  return Number.isFinite(n) && n > 0 ? { ok: true, value: n } : { ok: false, value: null }
+}
+
+const ROW = 'grid grid-cols-[2.5rem_1fr_1fr_3.5rem] items-center gap-2'
+
 function SetRow({
   n,
   target,
+  bodyweight,
   log,
   onLog,
   onEdit,
 }: {
   n: number
   target: number
+  bodyweight: boolean
   log: SetLog | undefined
   onLog: (log: SetLog) => void
   onEdit: () => void
 }) {
   const [reps, setReps] = useState(String(log?.reps ?? target))
-  const [left, setLeft] = useState(String(log?.left ?? DEFAULT_REPS_LEFT))
-  const r = parse(reps)
-  const l = parse(left)
+  const [weight, setWeight] = useState(log?.weightLb != null ? String(log.weightLb) : '')
+  const r = parseReps(reps)
+  const w = bodyweight ? { ok: true, value: null } : parseWeight(weight)
   const field =
-    'w-full border border-sys/30 bg-black/40 px-2 py-2 text-center text-base text-sys tabular-nums outline-none focus:border-sys'
+    'w-full border border-sys/30 bg-black/40 px-2 py-2 text-center text-base text-sys tabular-nums outline-none placeholder:text-sys/25 focus:border-sys'
 
   if (log) {
     return (
-      <div className="animate-log grid grid-cols-[2.5rem_1fr_1fr_3.5rem] items-center gap-2 text-sm text-sys/55">
+      <div className={`animate-log ${ROW} text-sm text-sys/55`}>
         <span className="text-xs">S{n}</span>
         <span className="text-center tabular-nums">{log.reps}</span>
-        <span className="text-center tabular-nums">{log.left}</span>
+        <span className="text-center tabular-nums">{bodyweight ? 'BW' : (log.weightLb ?? '–')}</span>
         <button type="button" onClick={onEdit} className="py-2 text-[10px] tracking-[0.15em] uppercase hover:text-sys">
           ✓ Edit
         </button>
@@ -67,7 +78,7 @@ function SetRow({
     )
   }
   return (
-    <div className="grid grid-cols-[2.5rem_1fr_1fr_3.5rem] items-center gap-2">
+    <div className={ROW}>
       <span className="text-xs text-sys/70">S{n}</span>
       <input
         className={field}
@@ -76,17 +87,22 @@ function SetRow({
         value={reps}
         onChange={(e) => setReps(e.target.value)}
       />
-      <input
-        className={field}
-        inputMode="numeric"
-        aria-label={`Set ${n} reps left`}
-        value={left}
-        onChange={(e) => setLeft(e.target.value)}
-      />
+      {bodyweight ? (
+        <span className="text-center text-sm tracking-[0.15em] text-sys/55">BW</span>
+      ) : (
+        <input
+          className={field}
+          inputMode="decimal"
+          aria-label={`Set ${n} weight in pounds`}
+          placeholder="lb"
+          value={weight}
+          onChange={(e) => setWeight(e.target.value)}
+        />
+      )}
       <button
         type="button"
-        disabled={r === null || l === null}
-        onClick={() => r !== null && l !== null && onLog({ reps: r, left: l })}
+        disabled={r === null || !w.ok}
+        onClick={() => r !== null && w.ok && onLog({ reps: r, weightLb: w.value })}
         className="border border-sys bg-sys/10 py-2 text-xs tracking-[0.15em] uppercase hover:bg-sys/20 disabled:opacity-30"
       >
         Log
@@ -122,10 +138,10 @@ function SetsItem({
       {item.note && <p className="text-xs text-sys/55">{item.note}</p>}
       {item.tag && <p className="text-[10px] tracking-[0.15em] text-warn/80 uppercase">Target: {item.tag}</p>}
       <div className="mt-2 space-y-1.5">
-        <div className="grid grid-cols-[2.5rem_1fr_1fr_3.5rem] gap-2 text-center text-[10px] tracking-[0.15em] text-sys/45 uppercase">
+        <div className={`${ROW} text-center text-[10px] tracking-[0.15em] text-sys/45 uppercase`}>
           <span />
           <span>Reps</span>
-          <span>Reps left</span>
+          <span>Weight (lb)</span>
           <span />
         </div>
         {Array.from({ length: item.sets }, (_, i) => (
@@ -133,6 +149,7 @@ function SetsItem({
             key={`${i}-${logs[i] ? 'done' : 'open'}`}
             n={i + 1}
             target={item.reps}
+            bodyweight={item.bodyweight}
             log={logs[i]}
             onLog={(log) => put(i, log)}
             onEdit={() => put(i, undefined)}
@@ -144,13 +161,6 @@ function SetsItem({
 }
 
 /* ---------- Quest Complete ---------- */
-
-function effortVerdict(avgLeft: number | null): string {
-  if (avgLeft === null) return 'No sets logged. Effort unknown.'
-  if (avgLeft >= 4) return 'Sets ended far from the limit. Load will increase.'
-  if (avgLeft < 1) return 'Sets taken to the limit. Load will hold.'
-  return 'Effort within target range.'
-}
 
 function QuestComplete({
   quest,
@@ -169,7 +179,8 @@ function QuestComplete({
 }) {
   const full = earned === total
   const reps = setLogs.reduce((sum, s) => sum + s.reps, 0)
-  const avgLeft = setLogs.length > 0 ? setLogs.reduce((sum, s) => sum + s.left, 0) / setLogs.length : null
+  /** Reps × weight, over the sets that have a weight. */
+  const volume = setLogs.reduce((sum, s) => sum + s.reps * (s.weightLb ?? 0), 0)
 
   return (
     <>
@@ -178,7 +189,7 @@ function QuestComplete({
           lines={[
             full ? 'Quest complete.' : 'Quest closed early. Partial credit.',
             `XP awarded: ${earned}.`,
-            effortVerdict(avgLeft),
+            'Session logged.',
           ]}
         />
       </Panel>
@@ -218,7 +229,7 @@ function QuestComplete({
           {[
             ['Sets', String(setLogs.length)],
             ['Reps', String(reps)],
-            ['Avg reps left', avgLeft === null ? '?' : avgLeft.toFixed(1)],
+            ['Volume (lb)', volume > 0 ? Math.round(volume).toLocaleString() : '–'],
           ].map(([label, value]) => (
             <div key={label}>
               <dd className="glow-text text-2xl tabular-nums">{value}</dd>
@@ -304,7 +315,7 @@ export function DailyQuest({
           />
         </div>
         <p className="mt-2 text-[10px] leading-relaxed text-sys/45">
-          Log every set: reps done, and reps you had left. {XP_PER_SET} XP per set. {XP_PER_TASK} XP per task.
+          Log every set: reps done and weight used. {XP_PER_SET} XP per set. {XP_PER_TASK} XP per task.
         </p>
       </Panel>
       {footer}
