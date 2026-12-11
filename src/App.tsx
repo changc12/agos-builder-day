@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Frame, Log, Panel } from './components/ui'
+import { Frame, Log, Panel, SyncLine } from './components/ui'
 import { computeStats, computeWeaknesses } from './lib/scoring'
+import { saveAssessment, type Sync } from './lib/supabase'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
 import { TRIAL_IDS, type Profile, type Results, type Screening } from './lib/types'
 import { Boot } from './screens/Boot'
@@ -25,6 +26,8 @@ export default function App() {
   const [sampleLoaded, setSampleLoaded] = useState(JUMP_SCREEN !== null)
   const [trialIndex, setTrialIndex] = useState(JUMP ? Number(JUMP[1]) - 1 : 0)
   const [notice, setNotice] = useState<string | null>(null)
+  const [, setPlayerId] = useState<string | null>(null)
+  const [sync, setSync] = useState<Sync>({ state: 'idle' })
 
   const loadSample = () => {
     setProfile(SAMPLE_PROFILE)
@@ -40,10 +43,16 @@ export default function App() {
     setSampleLoaded(false)
     setTrialIndex(0)
     setNotice(null)
+    setPlayerId(null)
+    setSync({ state: 'idle' })
     setScreen('boot')
   }
 
-  const finishAssessment = (_final: Results) => {
+  const finishAssessment = (final: Results) => {
+    const id = crypto.randomUUID()
+    setPlayerId(id)
+    setSync({ state: 'saving' })
+    void saveAssessment(id, profile, final, computeStats(final)).then(setSync)
     window.scrollTo(0, 0)
     setScreen('status')
   }
@@ -118,6 +127,7 @@ export default function App() {
           profile={profile}
           stats={computeStats(results)}
           weaknesses={computeWeaknesses(results)}
+          footer={<SyncLine sync={sync} />}
           onProceed={() => setScreen('pending')}
         />
       </Frame>

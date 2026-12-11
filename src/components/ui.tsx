@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import type { Sync } from '../lib/supabase'
 
 export function Frame({ tag, onReset, children }: { tag: string; onReset?: () => void; children: ReactNode }) {
   return (
@@ -147,5 +148,24 @@ export function Choice<T extends string | number | boolean>({
         </Chip>
       ))}
     </div>
+  )
+}
+
+/** One-line report of the last Supabase save. */
+export function SyncLine({ sync }: { sync: Sync }) {
+  if (sync.state === 'idle') return null
+  const text =
+    sync.state === 'saving'
+      ? 'Writing record...'
+      : sync.state === 'saved'
+        ? 'Record synced.'
+        : sync.state === 'offline'
+          ? 'Link offline. Record held locally.'
+          : `Sync failed. ${sync.message}`
+  const tone = sync.state === 'error' ? 'text-bad' : sync.state === 'offline' ? 'text-warn/80' : 'text-sys/60'
+  return (
+    <p role="status" className={`animate-log text-xs ${tone}`}>
+      &gt; {text}
+    </p>
   )
 }
