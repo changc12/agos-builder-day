@@ -3,13 +3,14 @@ import { Frame, Log, Panel } from './components/ui'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
 import type { Profile, Results, Screening } from './lib/types'
 import { Boot } from './screens/Boot'
+import { ScreeningScreen } from './screens/Screening'
 
-type ScreenId = 'boot' | 'pending'
+type ScreenId = 'boot' | 'screening' | 'pending'
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('boot')
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE)
-  const [, setScreening] = useState<Screening | null>(null)
+  const [screening, setScreening] = useState<Screening | null>(null)
   const [, setResults] = useState<Results>({})
   const [sampleLoaded, setSampleLoaded] = useState(false)
 
@@ -36,8 +37,22 @@ export default function App() {
           onChange={setProfile}
           sampleLoaded={sampleLoaded}
           onLoadSample={loadSample}
-          onBegin={() => setScreen('pending')}
+          onBegin={() => setScreen('screening')}
           onSkipToStatus={() => setScreen('pending')}
+        />
+      </Frame>
+    )
+  }
+
+  if (screen === 'screening') {
+    return (
+      <Frame tag="Screen" onReset={reset}>
+        <ScreeningScreen
+          initial={screening}
+          onDone={(s) => {
+            setScreening(s)
+            setScreen('pending')
+          }}
         />
       </Frame>
     )
