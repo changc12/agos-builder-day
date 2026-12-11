@@ -27,7 +27,7 @@ Written during Supabase Builder Day. Phone-width web app: a fitness game where a
 6. **Daily Quest:** hard-coded session for the chosen directive. Blocks: Prep (drills for weaknesses), Primary, Accessory, Conditioning. Quest log opens with "Path locked: Strength." Prep drill for Limited overhead reach: "Wall angel hold, 3 × 20 s" (static).
 
 ## Scoring (placeholders, tune later)
-- Mobility: toe touch palms A, fingertips B, mid-shin D, knees E; wall angel pass B, fail E; average rounded down.
+- Mobility: toe touch palms A, fingertips B, mid-shin D, knees E; wall angel pass A, fail E; average rounded down.
 - Stability (weaker side plank, s): ≥90 A, 60–89 B, 45–59 C, 30–44 D, <30 E.
 - Strength (Push), push-ups: ≥30 A, 20–29 B, 10–19 C, 1–9 D, incline E.
 - Aerobic Power (rower meters in 5 min): ≥1400 A, 1250–1399 B, 1100–1249 C, 950–1099 D, <950 E; other machines "Baseline set".

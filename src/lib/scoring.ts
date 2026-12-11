@@ -82,7 +82,7 @@ export function computeStats(results: Results): StatLine[] {
   // Mobility: average of both trials, rounded down. Needs both.
   let mobility: StatLine
   if (toe?.status === 'done' && wall?.status === 'done') {
-    const avg = (rankValue(TOE_TOUCH_RANK[toe.value.reach]) + rankValue(wall.value.pass ? 'B' : 'E')) / 2
+    const avg = (rankValue(TOE_TOUCH_RANK[toe.value.reach]) + rankValue(wall.value.pass ? 'A' : 'E')) / 2
     mobility = ranked('Mobility', LADDER[Math.floor(avg) - 1])
   } else {
     mobility = unresolved('Mobility', toe, wall)
