@@ -1,32 +1,34 @@
-# React + TypeScript + Vite
+# AGoS Builder Day
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Phone-width fitness game. The System assesses the player, shows their stats, and assigns a first quest. The full brief is in [CLAUDE.md](CLAUDE.md).
 
-Currently, two official plugins are available:
+## Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Supabase
+
+1. Paste [supabase/schema.sql](supabase/schema.sql) into the Supabase SQL editor and run it.
+2. Put the project keys in `.env`, then restart `npm run dev`:
+
+```
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR-ANON-KEY
+```
+
+Without keys the app still runs and reports "Link offline" where it would have saved. The RLS policies in the schema are open to anyone with the anon key. They are for the demo only.
+
+## Demo shortcuts
+
+- **Load sample player** on the Boot screen fills the form and every trial result.
+- Open the app at `#trial1` to `#trial5`, `#status`, `#directive` or `#quest` to land on that screen with the sample player. These jumps do not save to Supabase.
+
+## Layout
+
+- `src/screens/`: one file per screen, in flow order: Boot, Screening, Trials, StatusWindow, DirectiveSelect, DailyQuest.
+- `src/lib/scoring.ts`: rank thresholds and weakness rules (placeholders).
+- `src/lib/quests.ts`: the hard-coded session for each directive.
+- `src/lib/supabase.ts`: client and the two saves.

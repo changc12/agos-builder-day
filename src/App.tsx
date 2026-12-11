@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Frame, Log, Panel, SyncLine } from './components/ui'
+import { Frame, SyncLine } from './components/ui'
+import { buildQuest } from './lib/quests'
 import { computeStats, computeWeaknesses } from './lib/scoring'
 import { saveAssessment, saveDirective, type Sync } from './lib/supabase'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
@@ -12,19 +13,20 @@ import {
   type Screening,
 } from './lib/types'
 import { Boot } from './screens/Boot'
+import { DailyQuest } from './screens/DailyQuest'
 import { DirectiveSelect } from './screens/DirectiveSelect'
 import { ScreeningScreen } from './screens/Screening'
 import { StatusWindow } from './screens/StatusWindow'
 import { Trials, type Report } from './screens/Trials'
 
-type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'directive' | 'pending'
+type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'directive' | 'quest'
 
 /**
- * Demo shortcut: open the app at `#trial3` (1-5), `#status` or `#directive` to land on that
+ * Demo shortcut: open the app at `#trial3` (1-5), `#status`, `#directive` or `#quest` to land on that
  * screen with the sample player loaded. No hash = normal boot.
  */
 const JUMP = /^#trial([1-5])$/.exec(window.location.hash)
-const HASH_SCREENS: Record<string, ScreenId> = { '#status': 'status', '#directive': 'directive' }
+const HASH_SCREENS: Record<string, ScreenId> = { '#status': 'status', '#directive': 'directive', '#quest': 'quest' }
 const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : (HASH_SCREENS[window.location.hash] ?? null)
 
 export default function App() {
@@ -160,19 +162,24 @@ export default function App() {
               void saveDirective(playerId, directive, bodyComp).then(setSync)
             }
             window.scrollTo(0, 0)
-            setScreen('pending')
+            setScreen('quest')
           }}
         />
       </Frame>
     )
   }
 
+  const quest = buildQuest({
+    profile,
+    screening,
+    results,
+    weaknesses: computeWeaknesses(results),
+    directive: choice?.directive ?? 'Strength',
+    bodyComp: choice?.bodyComp ?? 'None',
+  })
   return (
-    <Frame tag="Standby" onReset={reset}>
-      <Panel title="Standby">
-        <Log lines={[`Directive accepted: ${choice?.directive ?? 'none'}.`, 'Quest module not installed.']} />
-        <SyncLine sync={sync} />
-      </Panel>
+    <Frame tag="Quest" onReset={reset}>
+      <DailyQuest quest={quest} footer={<SyncLine sync={sync} />} />
     </Frame>
   )
 }
