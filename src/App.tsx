@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { Frame, Log, Panel } from './components/ui'
+import { computeStats, computeWeaknesses } from './lib/scoring'
 import { EMPTY_PROFILE, SAMPLE_PROFILE, SAMPLE_RESULTS, SAMPLE_SCREENING } from './lib/sample'
 import { TRIAL_IDS, type Profile, type Results, type Screening } from './lib/types'
 import { Boot } from './screens/Boot'
 import { ScreeningScreen } from './screens/Screening'
+import { StatusWindow } from './screens/StatusWindow'
 import { Trials, type Report } from './screens/Trials'
 
-type ScreenId = 'boot' | 'screening' | 'trials' | 'pending'
+type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'pending'
 
 /**
- * Demo shortcut: open the app at `#trial3` (1-5) to land on that screen with
- * the sample player loaded. No hash = normal boot.
+ * Demo shortcut: open the app at `#trial3` (1-5) or `#status` to land on that
+ * screen with the sample player loaded. No hash = normal boot.
  */
 const JUMP = /^#trial([1-5])$/.exec(window.location.hash)
-const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : null
+const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : window.location.hash === '#status' ? 'status' : null
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>(JUMP_SCREEN ?? 'boot')
@@ -42,7 +44,8 @@ export default function App() {
   }
 
   const finishAssessment = (_final: Results) => {
-    setScreen('pending')
+    window.scrollTo(0, 0)
+    setScreen('status')
   }
 
   const report: Report = (id, outcome) => {
@@ -108,10 +111,23 @@ export default function App() {
     )
   }
 
+  if (screen === 'status') {
+    return (
+      <Frame tag="Status" onReset={reset}>
+        <StatusWindow
+          profile={profile}
+          stats={computeStats(results)}
+          weaknesses={computeWeaknesses(results)}
+          onProceed={() => setScreen('pending')}
+        />
+      </Frame>
+    )
+  }
+
   return (
     <Frame tag="Standby" onReset={reset}>
       <Panel title="Standby">
-        <Log lines={[`Trials closed for ${profile.name}.`, 'Next module not installed.']} />
+        <Log lines={[`Trials closed for ${profile.name}.`, 'Directive module not installed.']} />
       </Panel>
     </Frame>
   )
