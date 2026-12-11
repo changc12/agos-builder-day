@@ -1,0 +1,44 @@
+# AGoS Builder Day: Project Brief
+
+Written during Supabase Builder Day. Phone-width web app: a fitness game where a mysterious "System" assesses the player, reveals their stats, and assigns their first quest.
+
+## Stack
+- Vite + React + TypeScript + Tailwind (Vite plugin). Single page, screens switched by state, max-w-sm centered.
+- Supabase JS client, keys from `.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Anon key only in the front end.
+- Commit after every screen.
+
+## Look and voice
+- The real world is the game; the only character is the System, an operating system that assesses, ranks and assigns.
+- Short, cold, clinical messages: "Player detected." "Trial complete. Result logged." "Weakness detected: left lateral stability." Never over-explains.
+- Near-black background, glowing cyan-bordered panels, monospaced text, alerts that slide in, results that log line by line.
+- No fantasy. Original wording and design only, nothing borrowed from any anime, manga or game.
+
+## Flow
+1. **Boot:** "Player detected. Baseline unknown." Inputs: name, days per week, equipment, cardio machine (rower/bike/run). Big **Load sample player** button.
+2. **Screen:** "Any current pain?" (yes = warn and allow skipping trials) and "Hard cardio weekly?" (no = gentle version of the final trial).
+3. **Assessment, five trials,** one per screen, each with a short instruction, stop rule, timer/counter with **Fast forward**, a typed-result input, and a "This hurt" button (skips, marks the stat "?").
+   1. Toe touch: palms flat / fingertips to floor / mid-shin / knees.
+   2. Wall angel: pass/fail (head, upper back, butt, elbows and hands stay on the wall through 5 slides).
+   3. Side plank: seconds, left and right (stop when hips drop).
+   4. Push-ups: reps to standard (chest to a rolled towel, straight body, lock out; set ends at first bad rep). Can't do one = incline.
+   5. Final Calibration (boss): 5-minute all-out on their machine, enter average output. Gentle version: 5 minutes at talking pace.
+4. **Status Window:** rank E–S per stat, radar chart, "Estimated" label, weaknesses as alerts, untested stats shown as "?" Sealed.
+5. **Directive select (goal chosen only here):** "Baseline established. Select primary directive." Strength, Power, Muscular Endurance, Aerobic Base, Aerobic Power, each showing the stat it raises and the player's current rank. Optional: Build muscle / Lose fat / None.
+6. **Daily Quest:** hard-coded session for the chosen directive. Blocks: Prep (drills for weaknesses), Primary, Accessory, Conditioning.
+
+## Scoring (placeholders, tune later)
+- Mobility: toe touch palms A, fingertips B, mid-shin D, knees E; wall angel pass B, fail E; average rounded down.
+- Stability (weaker side plank, s): ≥90 A, 60–89 B, 45–59 C, 30–44 D, <30 E.
+- Strength (Push), push-ups: ≥30 A, 20–29 B, 10–19 C, 1–9 D, incline E.
+- Aerobic Power (rower meters in 5 min): ≥1400 A, 1250–1399 B, 1100–1249 C, 950–1099 D, <950 E; other machines "Baseline set".
+- Stamina, Power, Strength (Squat): "?" Sealed. S is not reachable at onboarding.
+
+Weaknesses: toe touch mid-shin or worse → Limited hinge mobility. Wall angel fail → Limited overhead reach. Side plank gap >10% or >5 s → Lateral stability asymmetry (name the weaker side). Weaker side <45 s → Trunk endurance deficit.
+
+Sample player: mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, rower 1180 m.
+
+## Supabase
+Tables: `players` (id, name, days_per_week, equipment jsonb, cardio_machine, directive, body_comp_goal, created_at), `trial_results` (id, player_id, trial, value jsonb, pain bool, created_at), `stats` (player_id, stat, rank, status). Save after the assessment and after directive select. Provide the SQL to paste into the Supabase SQL editor (with RLS policies allowing anon insert/select for the demo).
+
+## Priority if short on time
+Boot + sample player → trials → Status Window → save to Supabase → directive → quest. The Status Window matters most.
