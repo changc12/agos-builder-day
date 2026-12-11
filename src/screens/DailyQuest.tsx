@@ -1,73 +1,392 @@
 import { useState, type ReactNode } from 'react'
 import { Alert, Btn, Log, Panel } from '../components/ui'
-import type { Quest } from '../lib/quests'
+import { blockXp, XP_PER_SET, XP_PER_TASK, type Quest, type QuestBlock, type SetItem } from '../lib/quests'
 
-export function DailyQuest({ quest, footer }: { quest: Quest; footer?: ReactNode }) {
-  const [done, setDone] = useState<ReadonlySet<string>>(new Set())
-  const [closed, setClosed] = useState(false)
-  const total = quest.blocks.reduce((n, b) => n + b.items.length, 0)
+interface SetLog {
+  reps: number
+  /** Reps the player had left in the tank at the end of the set. */
+  left: number
+}
 
-  const toggle = (key: string) => {
-    if (closed) return
-    const next = new Set(done)
+/** Logged sets by item key. A missing entry is a set not yet logged. */
+type SetLogs = Record<string, (SetLog | undefined)[]>
+
+const DEFAULT_REPS_LEFT = 2
+const itemKey = (block: number, item: number) => `${block}-${item}`
+
+/** Everything logged at target. Used by the `#complete` demo jump. */
+function allLogged(quest: Quest): { sets: SetLogs; tasks: Set<string> } {
+  const sets: SetLogs = {}
+  const tasks = new Set<string>()
+  quest.blocks.forEach((block, b) =>
+    block.items.forEach((item, i) => {
+      if (item.kind === 'task') tasks.add(itemKey(b, i))
+      else sets[itemKey(b, i)] = Array.from({ length: item.sets }, () => ({ reps: item.reps, left: DEFAULT_REPS_LEFT }))
+    }),
+  )
+  return { sets, tasks }
+}
+
+/* ---------- One set: type reps and reps left, then log ---------- */
+
+function parse(s: string): number | null {
+  const n = Number(s)
+  return s.trim() !== '' && Number.isInteger(n) && n >= 0 ? n : null
+}
+
+function SetRow({
+  n,
+  target,
+  log,
+  onLog,
+  onEdit,
+}: {
+  n: number
+  target: number
+  log: SetLog | undefined
+  onLog: (log: SetLog) => void
+  onEdit: () => void
+}) {
+  const [reps, setReps] = useState(String(log?.reps ?? target))
+  const [left, setLeft] = useState(String(log?.left ?? DEFAULT_REPS_LEFT))
+  const r = parse(reps)
+  const l = parse(left)
+  const field =
+    'w-full border border-sys/30 bg-black/40 px-2 py-2 text-center text-base text-sys tabular-nums outline-none focus:border-sys'
+
+  if (log) {
+    return (
+      <div className="animate-log grid grid-cols-[2.5rem_1fr_1fr_3.5rem] items-center gap-2 text-sm text-sys/55">
+        <span className="text-xs">S{n}</span>
+        <span className="text-center tabular-nums">{log.reps}</span>
+        <span className="text-center tabular-nums">{log.left}</span>
+        <button type="button" onClick={onEdit} className="py-2 text-[10px] tracking-[0.15em] uppercase hover:text-sys">
+          ✓ Edit
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="grid grid-cols-[2.5rem_1fr_1fr_3.5rem] items-center gap-2">
+      <span className="text-xs text-sys/70">S{n}</span>
+      <input
+        className={field}
+        inputMode="numeric"
+        aria-label={`Set ${n} reps`}
+        value={reps}
+        onChange={(e) => setReps(e.target.value)}
+      />
+      <input
+        className={field}
+        inputMode="numeric"
+        aria-label={`Set ${n} reps left`}
+        value={left}
+        onChange={(e) => setLeft(e.target.value)}
+      />
+      <button
+        type="button"
+        disabled={r === null || l === null}
+        onClick={() => r !== null && l !== null && onLog({ reps: r, left: l })}
+        className="border border-sys bg-sys/10 py-2 text-xs tracking-[0.15em] uppercase hover:bg-sys/20 disabled:opacity-30"
+      >
+        Log
+      </button>
+    </div>
+  )
+}
+
+function SetsItem({
+  item,
+  logs,
+  onChange,
+}: {
+  item: SetItem
+  logs: (SetLog | undefined)[]
+  onChange: (logs: (SetLog | undefined)[]) => void
+}) {
+  const put = (i: number, log: SetLog | undefined) => {
+    const next = Array.from({ length: item.sets }, (_, k) => logs[k])
+    next[i] = log
+    onChange(next)
+  }
+  const logged = logs.filter(Boolean).length
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className={`text-sm ${logged === item.sets ? 'text-sys/50' : ''}`}>{item.name}</span>
+        <span className="shrink-0 text-xs text-sys/60 tabular-nums">
+          {item.sets} × {item.reps}
+          {item.unit ? ` ${item.unit}` : ''}
+        </span>
+      </div>
+      {item.note && <p className="text-xs text-sys/55">{item.note}</p>}
+      {item.tag && <p className="text-[10px] tracking-[0.15em] text-warn/80 uppercase">Target: {item.tag}</p>}
+      <div className="mt-2 space-y-1.5">
+        <div className="grid grid-cols-[2.5rem_1fr_1fr_3.5rem] gap-2 text-center text-[10px] tracking-[0.15em] text-sys/45 uppercase">
+          <span />
+          <span>Reps</span>
+          <span>Reps left</span>
+          <span />
+        </div>
+        {Array.from({ length: item.sets }, (_, i) => (
+          <SetRow
+            key={`${i}-${logs[i] ? 'done' : 'open'}`}
+            n={i + 1}
+            target={item.reps}
+            log={logs[i]}
+            onLog={(log) => put(i, log)}
+            onEdit={() => put(i, undefined)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Quest Complete ---------- */
+
+function effortVerdict(avgLeft: number | null): string {
+  if (avgLeft === null) return 'No sets logged. Effort unknown.'
+  if (avgLeft >= 4) return 'Sets ended far from the limit. Load will increase.'
+  if (avgLeft < 1) return 'Sets taken to the limit. Load will hold.'
+  return 'Effort within target range.'
+}
+
+function QuestComplete({
+  quest,
+  earned,
+  total,
+  blockEarned,
+  setLogs,
+  onExit,
+}: {
+  quest: Quest
+  earned: number
+  total: number
+  blockEarned: number[]
+  setLogs: SetLog[]
+  onExit: () => void
+}) {
+  const full = earned === total
+  const reps = setLogs.reduce((sum, s) => sum + s.reps, 0)
+  const avgLeft = setLogs.length > 0 ? setLogs.reduce((sum, s) => sum + s.left, 0) / setLogs.length : null
+
+  return (
+    <>
+      <Panel title={full ? 'Quest complete' : 'Quest closed'} aside={quest.directive}>
+        <Log
+          lines={[
+            full ? 'Quest complete.' : 'Quest closed early. Partial credit.',
+            `XP awarded: ${earned}.`,
+            effortVerdict(avgLeft),
+          ]}
+        />
+      </Panel>
+
+      <Panel title="Reward">
+        <div className="animate-radar glow-text text-center text-6xl font-bold tabular-nums">+{earned}</div>
+        <div className="mt-1 text-center text-[10px] tracking-[0.25em] text-sys/60 uppercase">
+          XP of {total} available
+        </div>
+        <ul className="mt-4 divide-y divide-sys/15 border-t border-sys/25">
+          {quest.blocks.map((block, b) => {
+            const max = blockXp(block)
+            const got = blockEarned[b]
+            return (
+              <li
+                key={block.name}
+                className="animate-log flex items-center justify-between gap-3 py-2 text-sm"
+                style={{ animationDelay: `${900 + b * 160}ms` }}
+              >
+                <span>{block.name}</span>
+                <span className="flex items-center gap-3">
+                  <span
+                    className={`text-[10px] tracking-[0.2em] uppercase ${got === max ? 'text-sys/60' : 'text-warn'}`}
+                  >
+                    {got === max ? 'Cleared' : got === 0 ? 'Skipped' : 'Partial'}
+                  </span>
+                  <span className="w-16 text-right tabular-nums">+{got} XP</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </Panel>
+
+      <Panel title="Session log">
+        <dl className="grid grid-cols-3 gap-2 text-center">
+          {[
+            ['Sets', String(setLogs.length)],
+            ['Reps', String(reps)],
+            ['Avg reps left', avgLeft === null ? '?' : avgLeft.toFixed(1)],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dd className="glow-text text-2xl tabular-nums">{value}</dd>
+              <dt className="text-[10px] tracking-[0.15em] text-sys/60 uppercase">{label}</dt>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+
+      <Alert tone="sys" delay={1700}>
+        Next quest issues tomorrow.
+      </Alert>
+
+      <Btn big onClick={onExit}>
+        Return to status window
+      </Btn>
+    </>
+  )
+}
+
+/* ---------- Quest player ---------- */
+
+export function DailyQuest({
+  quest,
+  footer,
+  startComplete = false,
+  onExit,
+}: {
+  quest: Quest
+  footer?: ReactNode
+  /** Demo only: open on the Quest Complete screen with everything logged at target. */
+  startComplete?: boolean
+  onExit: () => void
+}) {
+  const [sets, setSets] = useState<SetLogs>(() => (startComplete ? allLogged(quest).sets : {}))
+  const [tasks, setTasks] = useState<ReadonlySet<string>>(() => (startComplete ? allLogged(quest).tasks : new Set()))
+  const [closed, setClosed] = useState(startComplete)
+
+  const earnedIn = (block: QuestBlock, b: number) =>
+    block.items.reduce((sum, item, i) => {
+      const key = itemKey(b, i)
+      return sum + (item.kind === 'task' ? (tasks.has(key) ? XP_PER_TASK : 0) : (sets[key] ?? []).filter(Boolean).length * XP_PER_SET)
+    }, 0)
+
+  const blockEarned = quest.blocks.map(earnedIn)
+  const earned = blockEarned.reduce((a, b) => a + b, 0)
+  const total = quest.blocks.reduce((sum, block) => sum + blockXp(block), 0)
+
+  if (closed) {
+    return (
+      <QuestComplete
+        quest={quest}
+        earned={earned}
+        total={total}
+        blockEarned={blockEarned}
+        setLogs={Object.values(sets).flatMap((logs) => logs.filter((s) => s !== undefined))}
+        onExit={onExit}
+      />
+    )
+  }
+
+  const toggleTask = (key: string) => {
+    const next = new Set(tasks)
     if (!next.delete(key)) next.add(key)
-    setDone(next)
+    setTasks(next)
   }
 
   return (
     <>
-      <Panel title="Daily quest" aside={`${done.size} / ${total}`}>
+      <Panel title="Daily quest" aside={`${earned} / ${total} XP`}>
         <Log lines={[`Directive accepted: ${quest.directive}.`, 'Daily quest issued.', ...quest.notes]} />
+        <div
+          className="mt-3 h-1.5 bg-sys/15"
+          role="progressbar"
+          aria-label="Quest XP"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={earned}
+        >
+          <div
+            className="h-full bg-sys shadow-[0_0_8px_rgb(47_230_255/0.8)] transition-[width] duration-300"
+            style={{ width: `${total > 0 ? (earned / total) * 100 : 0}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-sys/45">
+          Log every set: reps done, and reps you had left. {XP_PER_SET} XP per set. {XP_PER_TASK} XP per task.
+        </p>
       </Panel>
       {footer}
 
-      {quest.blocks.map((block, b) => (
-        <Panel key={block.name} title={`${b + 1}. ${block.name}`}>
-          <ul className="space-y-2">
-            {block.items.map((item, i) => {
-              const key = `${block.name}-${i}`
-              const checked = done.has(key)
-              return (
-                <li key={key}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() => toggle(key)}
-                    className="flex w-full items-start gap-3 text-left"
-                  >
-                    <span
-                      className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center border text-xs ${
-                        checked ? 'border-sys bg-sys/25 text-sys' : 'border-sys/40 text-transparent'
-                      }`}
+      {quest.blocks.map((block, b) => {
+        const max = blockXp(block)
+        const cleared = blockEarned[b] === max
+        return (
+          <Panel
+            key={block.name}
+            title={`${b + 1}. ${block.name}`}
+            aside={
+              cleared ? <span className="glow-text text-sys">Cleared +{max} XP</span> : `${blockEarned[b]} / ${max} XP`
+            }
+          >
+            {block.note && <p className="mb-3 text-xs text-sys/60">{block.note}</p>}
+            <ul className="space-y-4">
+              {block.items.map((item, i) => {
+                const key = itemKey(b, i)
+                if (item.kind === 'sets') {
+                  return (
+                    <li key={key}>
+                      <SetsItem item={item} logs={sets[key] ?? []} onChange={(logs) => setSets({ ...sets, [key]: logs })} />
+                    </li>
+                  )
+                }
+                const checked = tasks.has(key)
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      onClick={() => toggleTask(key)}
+                      className="flex w-full items-start gap-3 text-left"
                     >
-                      ✓
-                    </span>
-                    <span className="min-w-0">
-                      <span className={`block text-sm leading-snug ${checked ? 'text-sys/40 line-through' : ''}`}>
-                        {item.text}
+                      <span
+                        className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center border text-xs ${
+                          checked ? 'border-sys bg-sys/25 text-sys' : 'border-sys/40 text-transparent'
+                        }`}
+                      >
+                        ✓
                       </span>
-                      {item.tag && (
-                        <span className="mt-0.5 block text-[10px] tracking-[0.15em] text-warn/80 uppercase">
-                          Target: {item.tag}
+                      <span className="min-w-0">
+                        <span className={`block text-sm leading-snug ${checked ? 'text-sys/40 line-through' : ''}`}>
+                          {item.text}
                         </span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </Panel>
-      ))}
+                        {item.tag && (
+                          <span className="mt-0.5 block text-[10px] tracking-[0.15em] text-warn/80 uppercase">
+                            Target: {item.tag}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </Panel>
+        )
+      })}
 
-      {closed ? (
-        <Alert tone="sys" label="Quest complete">
-          Result logged. Next quest issues tomorrow.
-        </Alert>
+      {earned === total ? (
+        <Btn
+          big
+          onClick={() => {
+            window.scrollTo(0, 0)
+            setClosed(true)
+          }}
+        >
+          Complete quest
+        </Btn>
       ) : (
-        <Btn big disabled={done.size < total} onClick={() => setClosed(true)}>
-          {done.size < total ? `${total - done.size} tasks remaining` : 'Complete quest'}
+        <Btn
+          variant="ghost"
+          disabled={earned === 0}
+          onClick={() => {
+            window.scrollTo(0, 0)
+            setClosed(true)
+          }}
+        >
+          {earned === 0 ? 'Log a set to begin' : `End quest early (${total - earned} XP unclaimed)`}
         </Btn>
       )}
     </>

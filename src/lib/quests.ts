@@ -3,14 +3,31 @@ import type { BodyCompGoal, Directive, Machine, Profile, Results, Screening } fr
 
 /* Hard-coded first session per directive. Loads and volumes are placeholders. */
 
-export interface QuestItem {
-  text: string
+/** A rep-based exercise: the player logs reps and reps left for every set. */
+export interface SetItem {
+  kind: 'sets'
+  name: string
+  sets: number
+  reps: number
+  /** e.g. "per side". */
+  unit?: string
+  note?: string
   /** Why this item is here, e.g. the weakness it targets. */
   tag?: string
 }
 
+/** Anything timed or continuous: done or not done. */
+export interface TaskItem {
+  kind: 'task'
+  text: string
+  tag?: string
+}
+
+export type QuestItem = SetItem | TaskItem
+
 export interface QuestBlock {
   name: 'Prep' | 'Primary' | 'Accessory' | 'Conditioning'
+  note?: string
   items: QuestItem[]
 }
 
@@ -19,6 +36,12 @@ export interface Quest {
   blocks: QuestBlock[]
   notes: string[]
 }
+
+export const XP_PER_SET = 5
+export const XP_PER_TASK = 10
+
+export const itemXp = (item: QuestItem) => (item.kind === 'sets' ? item.sets * XP_PER_SET : XP_PER_TASK)
+export const blockXp = (block: QuestBlock) => block.items.reduce((sum, item) => sum + itemXp(item), 0)
 
 interface Context {
   profile: Profile
@@ -32,6 +55,14 @@ interface Context {
 const MACHINE: Record<Machine, string> = { rower: 'Rower', bike: 'Bike', run: 'Run' }
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+
+const task = (text: string, tag?: string): TaskItem => ({ kind: 'task', text, tag })
+const sets = (
+  name: string,
+  count: number,
+  reps: number,
+  extra: { unit?: string; note?: string; tag?: string } = {},
+): SetItem => ({ kind: 'sets', name, sets: count, reps, ...extra })
 
 export function buildQuest({ profile, screening, results, weaknesses, directive, bodyComp }: Context): Quest {
   const has = (item: string) => profile.equipment.includes(item)
@@ -49,100 +80,92 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
   const pushReps = push && push.reps > 0 ? Math.max(3, Math.round(push.reps * 0.6)) : 5
   const plankHold = plank ? Math.max(15, Math.round((Math.min(plank.left, plank.right) * 0.6) / 5) * 5) : 20
 
-  const row = has('Barbell')
-    ? 'Barbell row 3 × 8.'
+  const row: QuestItem = has('Barbell')
+    ? sets('Barbell row', 3, 8)
     : has('Dumbbells') || has('Kettlebell')
-      ? `${weight} single-arm row 3 × 10 per side.`
+      ? sets(`${weight} single-arm row`, 3, 10, { unit: 'per side' })
       : has('Pull-up bar')
-        ? 'Bar hang 3 × 20 s.'
+        ? task('Bar hang 3 × 20 s.')
         : has('Bands')
-          ? 'Band row 3 × 15.'
-          : 'Prone Y raise 3 × 12.'
+          ? sets('Band row', 3, 15)
+          : sets('Prone Y raise', 3, 12)
 
   const squat = {
     barbell: 'Back squat',
     weights: `${weight} goblet squat`,
     bodyweight: 'Split squat, rear foot raised',
   }[tier]
+  const sidePlank = task(`Side plank 3 × ${plankHold} s per side.`)
 
   /* ----- Prep: general, then one drill per detected weakness ----- */
-  const prep: QuestItem[] = [{ text: `${machine}, easy, 3 min.` }]
+  const prep: QuestItem[] = [task(`${machine}, easy, 3 min.`)]
   for (const w of weaknesses) {
-    if (w.id === 'hinge') prep.push({ text: 'Toe-touch progression 2 × 8. Toes raised, then heels raised.', tag: w.title })
-    if (w.id === 'overhead') prep.push({ text: 'Wall slide 2 × 8. Keep every contact point.', tag: w.title })
-    if (w.id === 'asymmetry')
-      prep.push({ text: `Side plank, ${w.weakerSide} side only, 2 × ${plankHold} s.`, tag: w.title })
-    if (w.id === 'trunk') prep.push({ text: 'Suitcase carry or kneeling side plank 2 × 30 s per side.', tag: w.title })
+    if (w.id === 'hinge')
+      prep.push(sets('Toe-touch progression', 2, 8, { note: 'Toes raised, then heels raised.', tag: w.title }))
+    if (w.id === 'overhead') prep.push(sets('Wall slide', 2, 8, { note: 'Keep every contact point.', tag: w.title }))
+    if (w.id === 'asymmetry') prep.push(task(`Side plank, ${w.weakerSide} side only, 2 × ${plankHold} s.`, w.title))
+    if (w.id === 'trunk') prep.push(task('Suitcase carry or kneeling side plank 2 × 30 s per side.', w.title))
   }
-  if (weaknesses.length === 0) prep.push({ text: 'Cat-camel × 8. Deep squat hold 2 × 20 s.' })
+  if (weaknesses.length === 0) prep.push(task('Cat-camel × 8. Deep squat hold 2 × 20 s.'))
 
   /* ----- Main blocks by directive ----- */
   let primary: QuestItem[]
+  let primaryNote: string | undefined
   let accessory: QuestItem[]
   let conditioning: QuestItem[]
 
   switch (directive) {
     case 'Strength':
       primary = [
-        { text: `${squat} 5 × 5. Stop 2 reps before failure.` },
-        {
-          text:
-            tier === 'barbell' && has('Bench')
-              ? 'Bench press 5 × 5. Stop 2 reps before failure.'
-              : tier === 'bodyweight'
-                ? `${pushName} 5 × ${pushReps}. 3 s lowering.`
-                : tier === 'barbell'
-                  ? 'Overhead press 5 × 5. Stop 2 reps before failure.'
-                  : `${weight} floor press 5 × 6.`,
-        },
-        { text: 'Rest 2 to 3 min between sets.' },
+        sets(squat, 5, 5),
+        tier === 'barbell' && has('Bench')
+          ? sets('Bench press', 5, 5)
+          : tier === 'barbell'
+            ? sets('Overhead press', 5, 5)
+            : tier === 'weights'
+              ? sets(`${weight} floor press`, 5, 6)
+              : sets(pushName, 5, pushReps, { note: '3 s lowering.' }),
       ]
-      accessory = [{ text: row }, { text: `Side plank 3 × ${plankHold} s per side.` }]
-      conditioning = [{ text: `${machine}, easy, 10 min. Nose breathing.` }]
+      primaryNote = 'Leave 2 reps in every set. Rest 2 to 3 min between sets.'
+      accessory = [row, sidePlank]
+      conditioning = [task(`${machine}, easy, 10 min. Nose breathing.`)]
       break
 
     case 'Power':
       primary = [
-        { text: 'Broad jump 5 × 3. Full reset each rep.' },
-        {
-          text: {
-            barbell: 'Speed deadlift 6 × 2. Light bar, maximum speed.',
-            weights: has('Kettlebell') ? 'Kettlebell swing 6 × 8. Snap the hips.' : 'Dumbbell squat jump 5 × 4. Light.',
-            bodyweight: 'Squat jump 5 × 4. Land quiet.',
-          }[tier],
-        },
-        { text: 'Rest until fully recovered. Quality over volume.' },
+        sets('Broad jump', 5, 3, { note: 'Full reset each rep.' }),
+        tier === 'barbell'
+          ? sets('Speed deadlift', 6, 2, { note: 'Light bar, maximum speed.' })
+          : tier === 'weights'
+            ? has('Kettlebell')
+              ? sets('Kettlebell swing', 6, 8, { note: 'Snap the hips.' })
+              : sets('Dumbbell squat jump', 5, 4, { note: 'Light.' })
+            : sets('Squat jump', 5, 4, { note: 'Land quiet.' }),
       ]
+      primaryNote = 'Rest until fully recovered. Quality over volume.'
       accessory = [
-        { text: `${push?.incline ? 'Incline push-up' : 'Explosive push-up'} 4 × ${Math.min(5, pushReps)}.` },
-        { text: 'Dead bug 3 × 8 per side.' },
+        sets(push?.incline ? 'Incline push-up' : 'Explosive push-up', 4, Math.min(5, pushReps)),
+        sets('Dead bug', 3, 8, { unit: 'per side' }),
       ]
-      conditioning = [
-        { text: gentle ? `${machine}, easy, 8 min.` : `${machine}: 6 × 10 s sprint, 50 s easy.` },
-      ]
+      conditioning = [task(gentle ? `${machine}, easy, 8 min.` : `${machine}: 6 × 10 s sprint, 50 s easy.`)]
       break
 
     case 'Muscular Endurance':
       primary = [
-        { text: '3 rounds. Rest 90 s between rounds.' },
-        { text: `${pushName} × ${pushReps}.` },
-        { text: `${tier === 'bodyweight' ? 'Air squat × 20' : `${squat} × 15`}.` },
-        { text: row.replace(/ 3 × /, ' × ') },
+        sets(pushName, 3, pushReps),
+        tier === 'bodyweight' ? sets('Air squat', 3, 20) : sets(squat, 3, 15),
+        row,
       ]
-      accessory = [
-        { text: `Side plank 3 × ${plankHold} s per side.` },
-        { text: tier === 'bodyweight' ? 'Wall sit 3 × 40 s.' : 'Farmer carry 3 × 40 m.' },
-      ]
-      conditioning = [{ text: `${machine}, steady, 8 min.` }]
+      primaryNote = 'Run as a circuit: one set of each, then rest 90 s. 3 rounds.'
+      accessory = [sidePlank, task(tier === 'bodyweight' ? 'Wall sit 3 × 40 s.' : 'Farmer carry 3 × 40 m.')]
+      conditioning = [task(`${machine}, steady, 8 min.`)]
       break
 
     case 'Aerobic Base':
-      primary = [
-        { text: `${machine}, 30 min at talking pace.` },
-        { text: 'Full sentences must stay possible. Slow down if they are not.' },
-      ]
-      accessory = [{ text: `${squat} 2 × 10.` }, { text: `${pushName} 2 × ${pushReps}.` }]
-      conditioning = [{ text: gentle ? 'Walk 5 min.' : `${machine}: 4 × 20 s brisk, 100 s easy.` }]
+      primary = [task(`${machine}, 30 min at talking pace.`)]
+      primaryNote = 'Full sentences must stay possible. Slow down if they are not.'
+      accessory = [sets(squat, 2, 10), sets(pushName, 2, pushReps)]
+      conditioning = [task(gentle ? 'Walk 5 min.' : `${machine}: 4 × 20 s brisk, 100 s easy.`)]
       break
 
     case 'Aerobic Power': {
@@ -152,22 +175,23 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
           ? ` Hold ${mmss(150000 / cal.output + 3)} per 500 m.`
           : ''
       primary = gentle
-        ? [
-            { text: `${machine}: 6 × 2 min brisk, 2 min easy.` },
-            { text: 'Brisk means short sentences only. Not all-out.' },
-          ]
-        : [
-            { text: `${machine}: 4 × 4 min hard, 3 min easy.${target}` },
-            { text: 'Every interval at the same pace. If pace drops, stop the set.' },
-          ]
-      accessory = [{ text: `${squat} 3 × 8.` }, { text: row }]
-      conditioning = [{ text: `${machine}, easy, 5 min.` }]
+        ? [task(`${machine}: 6 × 2 min brisk, 2 min easy.`)]
+        : [task(`${machine}: 4 × 4 min hard, 3 min easy.${target}`)]
+      primaryNote = gentle
+        ? 'Brisk means short sentences only. Not all-out.'
+        : 'Every interval at the same pace. If pace drops, stop the set.'
+      accessory = [sets(squat, 3, 8), row]
+      conditioning = [task(`${machine}, easy, 5 min.`)]
       break
     }
   }
 
-  if (bodyComp === 'Build muscle') accessory.push({ text: 'Add one set to each accessory.', tag: 'Build muscle' })
-  if (bodyComp === 'Lose fat') conditioning.push({ text: 'Add 10 min easy walking.', tag: 'Lose fat' })
+  let accessoryNote: string | undefined
+  if (bodyComp === 'Build muscle') {
+    accessory = accessory.map((item) => (item.kind === 'sets' ? { ...item, sets: item.sets + 1 } : item))
+    accessoryNote = 'Build muscle: one set added to each exercise.'
+  }
+  if (bodyComp === 'Lose fat') conditioning.push(task('Walk, easy, 10 min.', 'Lose fat'))
 
   const notes = [`Session 1 of ${profile.daysPerWeek} this week.`]
   const painFlagged = screening?.pain || Object.values(results).some((o) => o.status === 'pain')
@@ -177,9 +201,9 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
     directive,
     notes,
     blocks: [
-      { name: 'Prep', items: prep },
-      { name: 'Primary', items: primary },
-      { name: 'Accessory', items: accessory },
+      { name: 'Prep', note: 'Prep raises foundation stats: Stability.', items: prep },
+      { name: 'Primary', note: primaryNote, items: primary },
+      { name: 'Accessory', note: accessoryNote, items: accessory },
       { name: 'Conditioning', items: conditioning },
     ],
   }

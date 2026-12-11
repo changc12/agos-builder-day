@@ -24,7 +24,7 @@ Without keys the app still runs and reports "Link offline" where it would have s
 ## Demo shortcuts
 
 - **Load sample player** on the Boot screen fills the form and every trial result.
-- Open the app at `#trial1` to `#trial5`, `#status`, `#directive` or `#quest` to land on that screen with the sample player. These jumps do not save to Supabase.
+- Open the app at `#trial1` to `#trial5`, `#status`, `#directive`, `#quest` or `#complete` to land on that screen with the sample player. These jumps do not save to Supabase.
 
 ## Layout
 

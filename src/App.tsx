@@ -22,11 +22,11 @@ import { Trials, type Report } from './screens/Trials'
 type ScreenId = 'boot' | 'screening' | 'trials' | 'status' | 'directive' | 'quest'
 
 /**
- * Demo shortcut: open the app at `#trial3` (1-5), `#status`, `#directive` or `#quest` to land on that
+ * Demo shortcut: open the app at `#trial3` (1-5), `#status`, `#directive`, `#quest` or `#complete` to land on that
  * screen with the sample player loaded. No hash = normal boot.
  */
 const JUMP = /^#trial([1-5])$/.exec(window.location.hash)
-const HASH_SCREENS: Record<string, ScreenId> = { '#status': 'status', '#directive': 'directive', '#quest': 'quest' }
+const HASH_SCREENS: Record<string, ScreenId> = { '#status': 'status', '#directive': 'directive', '#quest': 'quest', '#complete': 'quest' }
 const JUMP_SCREEN: ScreenId | null = JUMP ? 'trials' : (HASH_SCREENS[window.location.hash] ?? null)
 
 export default function App() {
@@ -181,7 +181,15 @@ export default function App() {
   })
   return (
     <Frame tag="Quest" onReset={reset}>
-      <DailyQuest quest={quest} footer={<SyncLine sync={sync} />} />
+      <DailyQuest
+        quest={quest}
+        footer={<SyncLine sync={sync} />}
+        startComplete={window.location.hash === '#complete'}
+        onExit={() => {
+          window.scrollTo(0, 0)
+          setScreen('status')
+        }}
+      />
     </Frame>
   )
 }
