@@ -10,6 +10,7 @@ create table if not exists public.players (
   cardio_machine text,
   directive text,
   body_comp_goal text,
+  overall_rank text,                -- E to S, null when no stat was ranked
   created_at timestamptz not null default now()
 );
 
@@ -53,3 +54,21 @@ drop policy if exists "demo anon select stats" on public.stats;
 drop policy if exists "demo anon insert stats" on public.stats;
 create policy "demo anon select stats" on public.stats for select to anon using (true);
 create policy "demo anon insert stats" on public.stats for insert to anon with check (true);
+
+-- ---------------------------------------------------------------------------
+-- Added for the live "Players assessed tonight" feed on the Boot screen.
+-- Safe to run on its own if you already ran the section above.
+-- ---------------------------------------------------------------------------
+
+alter table public.players add column if not exists overall_rank text;
+
+-- Broadcast changes on players over Supabase Realtime.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'players'
+  ) then
+    alter publication supabase_realtime add table public.players;
+  end if;
+end $$;

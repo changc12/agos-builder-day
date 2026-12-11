@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { StatLine } from './scoring'
+import { overallRank, type StatLine } from './scoring'
 import { TRIAL_IDS, type BodyCompGoal, type Directive, type Profile, type Results } from './types'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -36,7 +36,9 @@ export async function saveAssessment(
 ): Promise<Sync> {
   if (!supabase) return { state: 'offline' }
   try {
-    const player = await supabase.from('players').insert(playerRow(playerId, profile))
+    const player = await supabase
+      .from('players')
+      .insert({ ...playerRow(playerId, profile), overall_rank: overallRank(stats) })
     if (player.error) return failed(player.error.message)
 
     const trials = TRIAL_IDS.flatMap((trial) => {

@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react'
 import { Alert, Btn, Log, Panel } from '../components/ui'
-import { rankValue, STAT_SHORT, STATUS_LABEL, type Rank, type StatLine, type Weakness } from '../lib/scoring'
+import {
+  overallRank,
+  RANK_COLOR,
+  rankValue,
+  STAT_SHORT,
+  STATUS_LABEL,
+  type StatLine,
+  type Weakness,
+} from '../lib/scoring'
 import type { Profile } from '../lib/types'
-
-const RANK_COLOR: Record<Rank, string> = {
-  S: '#ffd86b',
-  A: '#f2ffff',
-  B: '#2fe6ff',
-  C: '#45d6a8',
-  D: '#ffb224',
-  E: '#ff5470',
-}
 
 const symbol = (s: StatLine) => s.rank ?? (s.status === 'baseline' ? '–' : '?')
 
@@ -117,6 +116,7 @@ export function StatusWindow({
   onProceed: () => void
 }) {
   const rankedCount = stats.filter((s) => s.rank).length
+  const overall = overallRank(stats)
   const rowsDone = 900 + stats.length * 140
 
   return (
@@ -131,13 +131,23 @@ export function StatusWindow({
             <div className="text-[10px] tracking-[0.2em] text-sys/60 uppercase">Player</div>
             <div className="glow-text truncate text-lg uppercase">{profile.name || 'Unnamed'}</div>
           </div>
-          <div className="shrink-0 text-right text-[10px] leading-relaxed tracking-[0.15em] text-sys/60 uppercase">
-            <div>
-              {rankedCount} / {stats.length} stats ranked
-            </div>
-            <div>Rank S locked</div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-[10px] tracking-[0.2em] text-sys/60 uppercase">Overall</span>
+            <span
+              className="grid h-11 w-11 place-items-center border text-2xl font-bold"
+              style={
+                overall
+                  ? { color: RANK_COLOR[overall], borderColor: RANK_COLOR[overall], textShadow: `0 0 10px ${RANK_COLOR[overall]}` }
+                  : { color: 'rgb(47 230 255 / 0.4)', borderColor: 'rgb(47 230 255 / 0.2)', borderStyle: 'dashed' }
+              }
+            >
+              {overall ?? '?'}
+            </span>
           </div>
         </div>
+        <p className="mt-2 text-[10px] tracking-[0.15em] text-sys/50 uppercase">
+          {rankedCount} / {stats.length} stats ranked. Rank S locked.
+        </p>
 
         <Radar stats={stats} />
 

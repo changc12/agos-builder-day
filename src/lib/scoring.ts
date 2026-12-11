@@ -48,6 +48,15 @@ export const STATUS_LABEL: Record<StatStatus, string> = {
   baseline: 'Baseline set',
 }
 
+export const RANK_COLOR: Record<Rank, string> = {
+  S: '#ffd86b',
+  A: '#f2ffff',
+  B: '#2fe6ff',
+  C: '#45d6a8',
+  D: '#ffb224',
+  E: '#ff5470',
+}
+
 const LADDER: Rank[] = ['E', 'D', 'C', 'B', 'A', 'S']
 /** E = 1 … S = 6. Unknown = 0. */
 export const rankValue = (r: Rank | null) => (r ? LADDER.indexOf(r) + 1 : 0)
@@ -189,4 +198,11 @@ export function computeWeaknesses(results: Results): Weakness[] {
     }
   }
   return found
+}
+
+/** Overall rank (placeholder): average of the ranked stats, rounded down. Null if none are ranked. */
+export function overallRank(stats: StatLine[]): Rank | null {
+  const values = stats.filter((s) => s.rank).map((s) => rankValue(s.rank))
+  if (values.length === 0) return null
+  return LADDER[Math.floor(values.reduce((a, b) => a + b, 0) / values.length) - 1]
 }

@@ -1,3 +1,4 @@
+import { LiveFeed } from '../components/LiveFeed'
 import { Btn, Chip, Choice, Label, Log, Panel, TextInput } from '../components/ui'
 import { EQUIPMENT, type Machine, type Profile } from '../lib/types'
 
@@ -93,6 +94,8 @@ export function Boot({
           Skip to status window
         </Btn>
       )}
+
+      <LiveFeed />
     </>
   )
 }
