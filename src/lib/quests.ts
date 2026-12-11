@@ -169,14 +169,14 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
       break
 
     case 'Aerobic Power': {
-      // Rower players get a pace target from their own 5-minute result.
-      const target =
-        cal && cal.machine === 'rower' && !cal.gentle && cal.output > 0
-          ? ` Hold ${mmss(150000 / cal.output + 3)} per 500 m.`
-          : ''
+      // A player with an all-out mile time runs the intervals, 5 to 10 s per
+      // 400 m faster than their mile pace (mile time / 4).
+      const lap = cal && !cal.gentle ? cal.mileSeconds / 4 : null
       primary = gentle
         ? [task(`${machine}: 6 × 2 min brisk, 2 min easy.`)]
-        : [task(`${machine}: 4 × 4 min hard, 3 min easy.${target}`)]
+        : lap
+          ? [task(`Run: 4 × 4 min hard, 3 min easy. Hold ${mmss(lap - 10)} to ${mmss(lap - 5)} per 400 m.`)]
+          : [task(`${machine}: 4 × 4 min hard, 3 min easy.`)]
       primaryNote = gentle
         ? 'Brisk means short sentences only. Not all-out.'
         : 'Every interval at the same pace. If pace drops, stop the set.'

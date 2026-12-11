@@ -18,13 +18,13 @@ export const SAMPLE_PROFILE: Profile = {
 /** The standard protocol. There are no pre-trial questions, so every player gets this. */
 export const SAMPLE_SCREENING: Screening = { pain: false, hardCardio: true }
 
-/** Fixed results for the demo jumps and tests: mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, rower 1180 m. */
+/** Fixed results for the demo jumps and tests: mid-shin, wall angel fail, side plank L 52 / R 38, 14 push-ups, mile 8:40. */
 export const SAMPLE_RESULTS: Results = {
   toe_touch: { status: 'done', value: { reach: 'mid-shin' } },
   wall_angel: { status: 'done', value: { pass: false } },
   side_plank: { status: 'done', value: { left: 52, right: 38 } },
   push_ups: { status: 'done', value: { reps: 14, incline: false } },
-  calibration: { status: 'done', value: { machine: 'rower', output: 1180, unit: 'm', gentle: false } },
+  calibration: { status: 'done', value: { mileSeconds: 8 * 60 + 40, gentle: false } },
 }
 
 /** Whole number from min to max, inclusive. */
@@ -37,7 +37,7 @@ const REACHES: ToeTouch[] = ['palms', 'fingertips', 'mid-shin', 'knees']
 /**
  * A fresh set of plausible trial results for "Load sample player".
  * Toe touch: any level. Wall angel: pass or fail. Side plank: 20-100 s per side,
- * uneven about 40% of the time. Push-ups: 0-40 (0 = incline). Rower: 900-1500 m.
+ * uneven about 40% of the time. Push-ups: 0-40 (0 = incline). Mile: 5:45-13:00.
  *
  * Each sample player gets a hidden fitness level and every trial lands near it.
  * Independent draws would average out to an overall rank of C or D every time;
@@ -59,9 +59,7 @@ export function randomSampleResults(): Results {
     wall_angel: { status: 'done', value: { pass: Math.random() < near() } },
     side_plank: { status: 'done', value: { left, right } },
     push_ups: { status: 'done', value: { reps, incline: reps === 0 } },
-    calibration: {
-      status: 'done',
-      value: { machine: 'rower', output: Math.round(scaled(900, 1500) / 5) * 5, unit: 'm', gentle: false },
-    },
+    // A fitter player runs a faster mile, so the scale is reversed.
+    calibration: { status: 'done', value: { mileSeconds: scaled(13 * 60, 5 * 60 + 45), gentle: false } },
   }
 }

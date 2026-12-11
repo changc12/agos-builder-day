@@ -27,7 +27,8 @@ export interface TrialValues {
   wall_angel: { pass: boolean }
   side_plank: { left: number; right: number }
   push_ups: { reps: number; incline: boolean }
-  calibration: { machine: Machine; output: number; unit: string; gentle: boolean }
+  /** 1-mile run. */
+  calibration: { mileSeconds: number; gentle: boolean }
 }
 
 export type TrialOutcome<K extends TrialId = TrialId> =

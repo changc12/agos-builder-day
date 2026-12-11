@@ -30,7 +30,7 @@ export type Rank = 'S' | 'A' | 'B' | 'C' | 'D' | 'E'
 /**
  * estimated: ranked from a trial. sealed: no trial exists yet.
  * untested: trial skipped. pain: trial stopped for pain.
- * baseline: result recorded but not rankable (non-rower machine, gentle protocol).
+ * baseline: result recorded but not rankable (gentle protocol).
  */
 export type StatStatus = 'estimated' | 'sealed' | 'untested' | 'pain' | 'baseline'
 
@@ -66,6 +66,15 @@ const TOE_TOUCH_RANK: Record<ToeTouch, Rank> = { palms: 'A', fingertips: 'B', 'm
 /** Picks the rank for the first floor the value reaches; E below all of them. */
 function band(value: number, floors: [number, Rank][]): Rank {
   for (const [floor, rank] of floors) if (value >= floor) return rank
+  return 'E'
+}
+
+/** Mile time: under 6:30 A, 6:30-7:59 B, 8:00-9:29 C, 9:30-11:29 D, 11:30 or slower E. */
+export function mileRank(seconds: number): Rank {
+  if (seconds < 6 * 60 + 30) return 'A'
+  if (seconds < 8 * 60) return 'B'
+  if (seconds < 9 * 60 + 30) return 'C'
+  if (seconds < 11 * 60 + 30) return 'D'
   return 'E'
 }
 
@@ -118,9 +127,9 @@ export function computeStats(results: Results): StatLine[] {
         )
       : unresolved('Strength (Push)', push)
 
-  // The final trial feeds one of two stats. All-out: Aerobic Power (ranked on the
-  // rower, baseline only on other machines). Gentle protocol: an Aerobic Base
-  // baseline, and Aerobic Power stays sealed.
+  // The final trial is a 1-mile run and feeds one of two stats. All-out: Aerobic
+  // Power, ranked on mile time. Gentle protocol: an Aerobic Base baseline, and
+  // Aerobic Power stays sealed.
   let aerobic: StatLine
   let aerobicBase = sealed('Aerobic Base')
   if (cal?.status === 'skipped') {
@@ -130,18 +139,8 @@ export function computeStats(results: Results): StatLine[] {
   } else if (cal.value.gentle) {
     aerobicBase = { stat: 'Aerobic Base', rank: null, status: 'baseline' }
     aerobic = sealed('Aerobic Power')
-  } else if (cal.value.machine === 'rower') {
-    aerobic = ranked(
-      'Aerobic Power',
-      band(cal.value.output, [
-        [1400, 'A'],
-        [1250, 'B'],
-        [1100, 'C'],
-        [950, 'D'],
-      ]),
-    )
   } else {
-    aerobic = { stat: 'Aerobic Power', rank: null, status: 'baseline' }
+    aerobic = ranked('Aerobic Power', mileRank(cal.value.mileSeconds))
   }
 
   return [

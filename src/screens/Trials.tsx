@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, Btn, Chip, Choice, Label, Panel, TextInput } from '../components/ui'
 import {
   TRIAL_IDS,
-  type Machine,
   type Profile,
   type Results,
   type Screening,
@@ -348,20 +347,19 @@ function PushUpTrial({ results, screening, report }: TrialProps) {
   )
 }
 
-const OUTPUT: Record<Machine, { label: string; unit: string; name: string }> = {
-  rower: { label: 'Total distance (m)', unit: 'm', name: 'rower' },
-  bike: { label: 'Average power (W)', unit: 'W', name: 'bike' },
-  run: { label: 'Total distance (m)', unit: 'm', name: 'run' },
-}
+/** Fastest mile accepted. Anything quicker is a typing error. */
+const MIN_MILE_SECONDS = 3 * 60 + 30
 
-function CalibrationTrial({ profile, results, screening, report }: TrialProps) {
+function CalibrationTrial({ results, screening, report }: TrialProps) {
   const before = prior(results, 'calibration')
-  const machine = profile.cardioMachine
   const gentle = !screening.hardCardio
-  // A pre-filled result only applies if it was logged on the same machine.
-  const [output, setOutput] = useState(before && before.machine === machine ? String(before.output) : '')
-  const out = num(output)
-  const spec = OUTPUT[machine]
+  const [minutes, setMinutes] = useState(before ? String(Math.floor(before.mileSeconds / 60)) : '')
+  const [seconds, setSeconds] = useState(before ? String(before.mileSeconds % 60).padStart(2, '0') : '')
+  const m = num(minutes)
+  const s = num(seconds)
+  const total =
+    m !== null && s !== null && Number.isInteger(m) && Number.isInteger(s) && s < 60 && m < 60 ? m * 60 + s : null
+  const valid = total !== null && total >= MIN_MILE_SECONDS
   return (
     <Shell
       n={5}
@@ -369,28 +367,51 @@ function CalibrationTrial({ profile, results, screening, report }: TrialProps) {
       name="Final calibration"
       instruction={
         gentle
-          ? `Gentle protocol. 5 minutes on the ${spec.name} at talking pace. Full sentences must stay possible.`
-          : `5 minutes on the ${spec.name}. All-out. Hold an even pace and finish empty.`
+          ? 'Gentle protocol. Walk or jog 1 mile at talking pace. Full sentences must stay possible. Time it.'
+          : 'Run 1 mile. All-out. Hold an even pace and finish empty. Time it.'
       }
       stopRule={
         gentle
           ? 'Slow down if you cannot speak a full sentence. Stop for chest pain or dizziness.'
-          : 'Stop for chest pain, dizziness or sharp pain. Otherwise the clock decides.'
+          : 'Stop for chest pain, dizziness or sharp pain. Otherwise the distance decides.'
       }
-      canLog={out !== null && out > 0}
-      onLog={() =>
-        out !== null &&
-        report('calibration', { status: 'done', value: { machine, output: out, unit: spec.unit, gentle } })
-      }
+      canLog={valid}
+      onLog={() => valid && report('calibration', { status: 'done', value: { mileSeconds: total, gentle } })}
       onHurt={() => report('calibration', { status: 'pain' })}
       // The final trial is always optional. Skipping it seals the stat.
       onSkip={() => report('calibration', { status: 'skipped' })}
       skipLabel="Skip, seal stat"
     >
-      <Timer mode="countdown" seconds={300} rate={60} caption={gentle ? 'Talking pace' : 'All-out'} />
-      <Panel title="Result">
-        <Label>{spec.label}</Label>
-        <TextInput inputMode="decimal" value={output} onChange={(e) => setOutput(e.target.value)} placeholder="0" />
+      <Panel title="Result" aside="1 mile">
+        <Label>Mile time</Label>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+          <div>
+            <TextInput
+              inputMode="numeric"
+              aria-label="Mile time, minutes"
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+              placeholder="mm"
+              maxLength={2}
+            />
+            <div className="mt-1 text-[10px] tracking-[0.2em] text-sys/45 uppercase">Minutes</div>
+          </div>
+          <span className="glow-text pb-7 text-2xl">:</span>
+          <div>
+            <TextInput
+              inputMode="numeric"
+              aria-label="Mile time, seconds"
+              value={seconds}
+              onChange={(e) => setSeconds(e.target.value)}
+              placeholder="ss"
+              maxLength={2}
+            />
+            <div className="mt-1 text-[10px] tracking-[0.2em] text-sys/45 uppercase">Seconds</div>
+          </div>
+        </div>
+        {total !== null && !valid && (
+          <p className="mt-2 text-xs text-warn/80">&gt; Time not accepted. Check the minutes.</p>
+        )}
       </Panel>
     </Shell>
   )
