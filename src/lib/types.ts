@@ -4,22 +4,26 @@ export const EQUIPMENT = ['Barbell', 'Dumbbells', 'Kettlebell', 'Pull-up bar', '
 
 export interface Profile {
   name: string
+  /** Needed to rank the goblet squat. Required to start. */
+  bodyweightLb: number | null
   daysPerWeek: number
   equipment: string[]
   cardioMachine: Machine
 }
 
-/** Protocol switches. The questions that set them were removed; the app always uses pain false, hardCardio true. */
-export interface Screening {
-  /** Any current pain. Unlocks "Skip trial" on every trial. */
-  pain: boolean
-  /** Does hard cardio weekly. If false, the final trial runs the gentle protocol. */
-  hardCardio: boolean
-}
-
 export type ToeTouch = 'palms' | 'fingertips' | 'mid-shin' | 'knees'
 
-export const TRIAL_IDS = ['toe_touch', 'wall_angel', 'side_plank', 'push_ups', 'calibration'] as const
+export const TRIAL_IDS = [
+  'toe_touch',
+  'wall_angel',
+  'side_plank',
+  'push_ups',
+  'goblet_squat',
+  'wall_sit',
+  'broad_jump',
+  'zone2_mile',
+  'all_out_mile',
+] as const
 export type TrialId = (typeof TRIAL_IDS)[number]
 
 export interface TrialValues {
@@ -27,8 +31,14 @@ export interface TrialValues {
   wall_angel: { pass: boolean }
   side_plank: { left: number; right: number }
   push_ups: { reps: number; incline: boolean }
-  /** 1-mile run. */
-  calibration: { mileSeconds: number; gentle: boolean }
+  /** Heaviest load for 8 good reps. Bodyweight is kept with it because the rank is load / bodyweight. */
+  goblet_squat: { loadLb: number; bodyweightLb: number }
+  wall_sit: { seconds: number }
+  broad_jump: { inches: number }
+  /** 1 mile at talking pace. */
+  zone2_mile: { seconds: number }
+  /** 1 mile, all-out. */
+  all_out_mile: { seconds: number }
 }
 
 export type TrialOutcome<K extends TrialId = TrialId> =

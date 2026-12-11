@@ -1,5 +1,5 @@
-import type { Weakness } from './scoring'
-import type { BodyCompGoal, Directive, Machine, Profile, Results, Screening } from './types'
+import { mmss, type Weakness } from './scoring'
+import type { BodyCompGoal, Directive, Machine, Profile, Results } from './types'
 
 /* Hard-coded first session per directive. Loads and volumes are placeholders. */
 
@@ -45,7 +45,6 @@ export const blockXp = (block: QuestBlock) => block.items.reduce((sum, item) => 
 
 interface Context {
   profile: Profile
-  screening: Screening | null
   results: Results
   weaknesses: Weakness[]
   directive: Directive
@@ -54,7 +53,6 @@ interface Context {
 
 const MACHINE: Record<Machine, string> = { rower: 'Rower', bike: 'Bike', run: 'Run' }
 
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
 const task = (text: string, tag?: string): TaskItem => ({ kind: 'task', text, tag })
 const sets = (
@@ -64,16 +62,15 @@ const sets = (
   extra: { unit?: string; note?: string; tag?: string } = {},
 ): SetItem => ({ kind: 'sets', name, sets: count, reps, ...extra })
 
-export function buildQuest({ profile, screening, results, weaknesses, directive, bodyComp }: Context): Quest {
+export function buildQuest({ profile, results, weaknesses, directive, bodyComp }: Context): Quest {
   const has = (item: string) => profile.equipment.includes(item)
   const tier = has('Barbell') ? 'barbell' : has('Dumbbells') || has('Kettlebell') ? 'weights' : 'bodyweight'
   const weight = has('Dumbbells') ? 'Dumbbell' : 'Kettlebell'
   const machine = MACHINE[profile.cardioMachine]
-  const gentle = screening ? !screening.hardCardio : false
 
   const push = results.push_ups?.status === 'done' ? results.push_ups.value : null
   const plank = results.side_plank?.status === 'done' ? results.side_plank.value : null
-  const cal = results.calibration?.status === 'done' ? results.calibration.value : null
+  const mile = results.all_out_mile?.status === 'done' ? results.all_out_mile.value : null
 
   // Working numbers taken from the player's own trial results.
   const pushName = push?.incline ? 'Incline push-up' : 'Push-up'
@@ -147,7 +144,7 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
         sets(push?.incline ? 'Incline push-up' : 'Explosive push-up', 4, Math.min(5, pushReps)),
         sets('Dead bug', 3, 8, { unit: 'per side' }),
       ]
-      conditioning = [task(gentle ? `${machine}, easy, 8 min.` : `${machine}: 6 × 10 s sprint, 50 s easy.`)]
+      conditioning = [task(`${machine}: 6 × 10 s sprint, 50 s easy.`)]
       break
 
     case 'Muscular Endurance':
@@ -165,21 +162,17 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
       primary = [task(`${machine}, 30 min at talking pace.`)]
       primaryNote = 'Full sentences must stay possible. Slow down if they are not.'
       accessory = [sets(squat, 2, 10), sets(pushName, 2, pushReps)]
-      conditioning = [task(gentle ? 'Walk 5 min.' : `${machine}: 4 × 20 s brisk, 100 s easy.`)]
+      conditioning = [task(`${machine}: 4 × 20 s brisk, 100 s easy.`)]
       break
 
     case 'Aerobic Power': {
       // A player with an all-out mile time runs the intervals, 5 to 10 s per
       // 400 m faster than their mile pace (mile time / 4).
-      const lap = cal && !cal.gentle ? cal.mileSeconds / 4 : null
-      primary = gentle
-        ? [task(`${machine}: 6 × 2 min brisk, 2 min easy.`)]
-        : lap
-          ? [task(`Run: 4 × 4 min hard, 3 min easy. Hold ${mmss(lap - 10)} to ${mmss(lap - 5)} per 400 m.`)]
-          : [task(`${machine}: 4 × 4 min hard, 3 min easy.`)]
-      primaryNote = gentle
-        ? 'Brisk means short sentences only. Not all-out.'
-        : 'Every interval at the same pace. If pace drops, stop the set.'
+      const lap = mile ? mile.seconds / 4 : null
+      primary = lap
+        ? [task(`Run: 4 × 4 min hard, 3 min easy. Hold ${mmss(lap - 10)} to ${mmss(lap - 5)} per 400 m.`)]
+        : [task(`${machine}: 4 × 4 min hard, 3 min easy.`)]
+      primaryNote = 'Every interval at the same pace. If pace drops, stop the set.'
       accessory = [sets(squat, 3, 8), row]
       conditioning = [task(`${machine}, easy, 5 min.`)]
       break
@@ -192,9 +185,12 @@ export function buildQuest({ profile, screening, results, weaknesses, directive,
     accessoryNote = 'Build muscle: one set added to each exercise.'
   }
   if (bodyComp === 'Lose fat') conditioning.push(task('Walk, easy, 10 min.', 'Lose fat'))
+  // Not a prep drill: the fix for a weak aerobic base is easy volume.
+  const baseDeficit = weaknesses.find((w) => w.id === 'aerobic_base')
+  if (baseDeficit) conditioning.push(task('Zone 2, 20 min at talking pace.', baseDeficit.title))
 
   const notes = [`Session 1 of ${profile.daysPerWeek} this week.`]
-  const painFlagged = screening?.pain || Object.values(results).some((o) => o.status === 'pain')
+  const painFlagged = Object.values(results).some((o) => o.status === 'pain')
   if (painFlagged) notes.push('Pain on record. Skip any movement that reproduces it.')
 
   return {

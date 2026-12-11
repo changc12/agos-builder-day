@@ -11,7 +11,7 @@ import {
 } from '../lib/scoring'
 import type { Profile } from '../lib/types'
 
-const symbol = (s: StatLine) => s.rank ?? (s.status === 'baseline' ? '–' : '?')
+const symbol = (s: StatLine) => s.rank ?? '?'
 
 /* ---------- Radar ---------- */
 
@@ -214,7 +214,7 @@ export function StatusWindow({
           ))}
         </ul>
         <p className="mt-2 text-[10px] leading-relaxed text-sys/40">
-          Ranks are estimates from one session. Sealed stats unlock in later trials.
+          Ranks are estimates from one session. A sealed stat unlocks when its trial is completed.
         </p>
       </Panel>
 

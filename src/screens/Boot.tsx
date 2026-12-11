@@ -25,7 +25,10 @@ export function Boot({
   onBegin: () => void
   onSkipToStatus: () => void
 }) {
-  const ready = profile.name.trim().length > 0
+  const weight = profile.bodyweightLb
+  const weightOk = weight !== null && weight >= 50 && weight <= 700
+  const named = profile.name.trim().length > 0
+  const ready = named && weightOk
   const nameInput = useRef<HTMLInputElement>(null)
   const loadSample = () => {
     onLoadSample()
@@ -50,7 +53,7 @@ export function Boot({
       </Btn>
       {sampleLoaded && (
         <div className="animate-log -mt-2 text-xs text-sys/60">
-          &gt; Sample results loaded. {ready ? 'Ready.' : 'Enter your name to continue.'}
+          &gt; Sample results loaded. {named ? 'Ready.' : 'Enter your name to continue.'}
         </div>
       )}
 
@@ -65,6 +68,19 @@ export function Boot({
               placeholder="Enter name"
               autoComplete="off"
               maxLength={40}
+            />
+          </div>
+          <div>
+            <Label>Bodyweight (lb)</Label>
+            <TextInput
+              inputMode="numeric"
+              value={weight ?? ''}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '').slice(0, 3)
+                onChange({ ...profile, bodyweightLb: digits === '' ? null : Number(digits) })
+              }}
+              placeholder="Used to rank your squat"
+              autoComplete="off"
             />
           </div>
           <div>
