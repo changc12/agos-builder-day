@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Frame, SyncLine } from './components/ui'
 import { buildQuest } from './lib/quests'
 import { computeStats, computeWeaknesses } from './lib/scoring'
@@ -40,6 +40,9 @@ export default function App() {
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [choice, setChoice] = useState<{ directive: Directive; bodyComp: BodyCompGoal } | null>(null)
   const [sync, setSync] = useState<Sync>({ state: 'idle' })
+  // Saves run one at a time, in order: the directive update must not reach
+  // Supabase before the player insert it depends on has finished.
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
 
   const loadSample = () => {
     setProfile(SAMPLE_PROFILE)
@@ -65,7 +68,7 @@ export default function App() {
     const id = crypto.randomUUID()
     setPlayerId(id)
     setSync({ state: 'saving' })
-    void saveAssessment(id, profile, final, computeStats(final)).then(setSync)
+    saveQueue.current = saveAssessment(id, profile, final, computeStats(final)).then(setSync)
     window.scrollTo(0, 0)
     setScreen('status')
   }
@@ -161,7 +164,9 @@ export default function App() {
             setChoice({ directive, bodyComp })
             if (playerId) {
               setSync({ state: 'saving' })
-              void saveDirective(playerId, directive, bodyComp).then(setSync)
+              saveQueue.current = saveQueue.current
+                .then(() => saveDirective(playerId, profile, computeStats(results), directive, bodyComp))
+                .then(setSync)
             }
             window.scrollTo(0, 0)
             setScreen('quest')

@@ -151,20 +151,16 @@ export function Choice<T extends string | number | boolean>({
   )
 }
 
-/** One-line report of the last Supabase save. */
+/**
+ * One-line report of the last Supabase save. A failed save is shown as a quiet
+ * notice, never as an error: the reason is logged to the console instead.
+ */
 export function SyncLine({ sync }: { sync: Sync }) {
   if (sync.state === 'idle') return null
   const text =
-    sync.state === 'saving'
-      ? 'Writing record...'
-      : sync.state === 'saved'
-        ? 'Record synced.'
-        : sync.state === 'offline'
-          ? 'Link offline. Record held locally.'
-          : `Sync failed. ${sync.message}`
-  const tone = sync.state === 'error' ? 'text-bad' : sync.state === 'offline' ? 'text-warn/80' : 'text-sys/60'
+    sync.state === 'saving' ? 'Writing record...' : sync.state === 'saved' ? 'Record synced.' : 'Record held on this device.'
   return (
-    <p role="status" className={`animate-log text-xs ${tone}`}>
+    <p role="status" className={`animate-log text-xs ${sync.state === 'saved' ? 'text-sys/60' : 'text-sys/40'}`}>
       &gt; {text}
     </p>
   )

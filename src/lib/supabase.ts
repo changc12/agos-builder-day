@@ -15,7 +15,11 @@ export type Sync =
   | { state: 'offline' }
   | { state: 'error'; message: string }
 
-const failed = (message: string): Sync => ({ state: 'error', message })
+/** The reason goes to the console for debugging; the player only sees a quiet notice. */
+function failed(message: string): Sync {
+  console.warn('[sync]', message)
+  return { state: 'error', message }
+}
 
 function playerRow(id: string, profile: Profile) {
   return {
@@ -68,21 +72,31 @@ export async function saveAssessment(
   }
 }
 
-/** Writes the chosen directive onto the player row saved by saveAssessment. */
+/**
+ * Writes the chosen directive onto the player row saved by saveAssessment.
+ * If that row is not there (its insert failed or has not landed), writes the
+ * whole player row instead, so the directive is never lost.
+ */
 export async function saveDirective(
   playerId: string,
+  profile: Profile,
+  stats: StatLine[],
   directive: Directive,
   bodyCompGoal: BodyCompGoal,
 ): Promise<Sync> {
   if (!supabase) return { state: 'offline' }
   try {
-    const updated = await supabase
-      .from('players')
-      .update({ directive, body_comp_goal: bodyCompGoal })
-      .eq('id', playerId)
-      .select('id')
+    const choice = { directive, body_comp_goal: bodyCompGoal }
+    const updated = await supabase.from('players').update(choice).eq('id', playerId).select('id')
     if (updated.error) return failed(updated.error.message)
-    if (updated.data.length === 0) return failed('Player record not found. Assessment save did not complete.')
+    if (updated.data.length > 0) return { state: 'saved' }
+
+    const written = await supabase
+      .from('players')
+      .upsert({ ...playerRow(playerId, profile), overall_rank: overallRank(stats), ...choice }, { onConflict: 'id' })
+      .select('id')
+    if (written.error) return failed(written.error.message)
+    if (written.data.length === 0) return failed('Player row could not be written.')
     return { state: 'saved' }
   } catch (e) {
     return failed(e instanceof Error ? e.message : 'Network failure')
