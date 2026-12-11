@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Btn, Choice, Label, Log, Panel } from '../components/ui'
-import { DIRECTIVE_INFO } from '../lib/directives'
+import { DIRECTIVE_INFO, FOUNDATION_STATS } from '../lib/directives'
 import { STATUS_LABEL, type StatLine } from '../lib/scoring'
 import { BODY_COMP_GOALS, DIRECTIVES, type BodyCompGoal, type Directive } from '../lib/types'
 
@@ -63,6 +63,24 @@ export function DirectiveSelect({
           )
         })}
       </div>
+
+      <Panel title="Foundation" aside="No directive">
+        <ul className="space-y-0.5 text-xs">
+          {FOUNDATION_STATS.map((name) => {
+            const s = stats.find((x) => x.stat === name)
+            return (
+              <li key={name} className="flex justify-between gap-2">
+                <span className="text-sys/60">{name}</span>
+                <span>
+                  Current: <b>{s?.rank ?? '?'}</b>
+                  {s && !s.rank && <span className="text-sys/50"> {STATUS_LABEL[s.status]}</span>}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-2 text-xs text-sys/65">Raised by Prep in every quest. Not selectable.</p>
+      </Panel>
 
       <Panel title="Secondary" aside="Optional">
         <Label>Body composition</Label>

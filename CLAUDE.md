@@ -32,6 +32,8 @@ Written during Supabase Builder Day. Phone-width web app: a fitness game where a
 - Strength (Push), push-ups: ≥30 A, 20–29 B, 10–19 C, 1–9 D, incline E.
 - Aerobic Power (rower meters in 5 min): ≥1400 A, 1250–1399 B, 1100–1249 C, 950–1099 D, <950 E; other machines "Baseline set".
 - Stamina, Power, Strength (Squat): "?" Sealed. S is not reachable at onboarding.
+- Aerobic Base: "Baseline set" from the gentle final trial, otherwise "?" Sealed. After a gentle final trial, Aerobic Power is "?" Sealed.
+- Directive → stat raised: Strength → Strength (Push) and (Squat); Power → Power; Muscular Endurance → Stamina; Aerobic Base → Aerobic Base; Aerobic Power → Aerobic Power. Stability is a foundation stat raised by Prep, not by a directive.
 
 Weaknesses: toe touch mid-shin or worse → Limited hinge mobility. Wall angel fail → Limited overhead reach. Side plank gap >10% or >5 s → Lateral stability asymmetry (name the weaker side). Weaker side <45 s → Trunk endurance deficit.
 

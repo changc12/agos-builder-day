@@ -9,6 +9,7 @@ export const STATS = [
   'Strength (Squat)',
   'Power',
   'Stamina',
+  'Aerobic Base',
   'Aerobic Power',
 ] as const
 export type StatName = (typeof STATS)[number]
@@ -20,6 +21,7 @@ export const STAT_SHORT: Record<StatName, string> = {
   'Strength (Squat)': 'SQT',
   Power: 'PWR',
   Stamina: 'STA',
+  'Aerobic Base': 'BASE',
   'Aerobic Power': 'AER',
 }
 
@@ -107,11 +109,17 @@ export function computeStats(results: Results): StatLine[] {
         )
       : unresolved('Strength (Push)', push)
 
-  // Aerobic Power: rower metres in an all-out 5 minutes. Anything else is a baseline only.
+  // The final trial feeds one of two stats. All-out: Aerobic Power (ranked on the
+  // rower, baseline only on other machines). Gentle protocol: an Aerobic Base
+  // baseline, and Aerobic Power stays sealed.
   let aerobic: StatLine
+  let aerobicBase = sealed('Aerobic Base')
   if (cal?.status !== 'done') {
     aerobic = unresolved('Aerobic Power', cal)
-  } else if (cal.value.machine === 'rower' && !cal.value.gentle) {
+  } else if (cal.value.gentle) {
+    aerobicBase = { stat: 'Aerobic Base', rank: null, status: 'baseline' }
+    aerobic = sealed('Aerobic Power')
+  } else if (cal.value.machine === 'rower') {
     aerobic = ranked(
       'Aerobic Power',
       band(cal.value.output, [
@@ -125,7 +133,16 @@ export function computeStats(results: Results): StatLine[] {
     aerobic = { stat: 'Aerobic Power', rank: null, status: 'baseline' }
   }
 
-  return [mobility, stability, pushStat, sealed('Strength (Squat)'), sealed('Power'), sealed('Stamina'), aerobic]
+  return [
+    mobility,
+    stability,
+    pushStat,
+    sealed('Strength (Squat)'),
+    sealed('Power'),
+    sealed('Stamina'),
+    aerobicBase,
+    aerobic,
+  ]
 }
 
 export type WeaknessId = 'hinge' | 'overhead' | 'asymmetry' | 'trunk'
